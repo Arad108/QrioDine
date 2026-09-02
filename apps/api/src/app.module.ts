@@ -1,0 +1,71 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { LoggerModule } from 'nestjs-pino';
+import appConfig from './config/app.config';
+import databaseConfig from './config/database.config';
+import redisConfig from './config/redis.config';
+import jwtConfig from './config/jwt.config';
+import { validateEnvironment } from './config/env.validation';
+import { DatabaseModule } from './database/database.module';
+import { HealthModule } from './modules/health/health.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { UsersModule } from './modules/users/users.module';
+import { RestaurantsModule } from './modules/restaurants/restaurants.module';
+import { TablesModule } from './modules/tables/tables.module';
+import { QrCodesModule } from './modules/qr-codes/qr-codes.module';
+import { MenuModule } from './modules/menu/menu.module';
+import { OrdersModule } from './modules/orders/orders.module';
+import { PaymentsModule } from './modules/payments/payments.module';
+import { CustomersModule } from './modules/customers/customers.module';
+import { LoyaltyModule } from './modules/loyalty/loyalty.module';
+import { OffersModule } from './modules/offers/offers.module';
+import { UpsellModule } from './modules/upsell/upsell.module';
+import { AnalyticsModule } from './modules/analytics/analytics.module';
+import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
+import { AccessKeysModule } from './modules/access-keys/access-keys.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
+import { FeedbackModule } from './modules/feedback/feedback.module';
+import { AuditModule } from './modules/audit/audit.module';
+import { AdminModule } from './modules/admin/admin.module';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      load: [appConfig, databaseConfig, redisConfig, jwtConfig],
+      validate: validateEnvironment,
+      envFilePath: ['.env'],
+    }),
+    LoggerModule.forRoot({
+      pinoHttp: {
+        transport:
+          process.env.NODE_ENV !== 'production'
+            ? { target: 'pino-pretty', options: { singleLine: true } }
+            : undefined,
+        autoLogging: true,
+      },
+    }),
+    DatabaseModule,
+    HealthModule,
+    AuthModule,
+    UsersModule,
+    RestaurantsModule,
+    TablesModule,
+    QrCodesModule,
+    MenuModule,
+    OrdersModule,
+    PaymentsModule,
+    CustomersModule,
+    LoyaltyModule,
+    OffersModule,
+    UpsellModule,
+    AnalyticsModule,
+    SubscriptionsModule,
+    AccessKeysModule,
+    NotificationsModule,
+    FeedbackModule,
+    AuditModule,
+    AdminModule,
+  ],
+})
+export class AppModule {}

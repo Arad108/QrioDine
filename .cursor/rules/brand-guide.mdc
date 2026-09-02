@@ -1,0 +1,54 @@
+---
+description: QrioDine brand identity — colors, typography, logo, messaging, and visual language. Always follow when building UI, marketing, or any branded output.
+alwaysApply: true
+---
+
+# QrioDine Brand Guide
+
+Full reference: `docs/BRAND_GUIDE.md`
+
+## Identity
+
+- **Name:** QrioDine — "Qrio" + teal "Dine"
+- **Subtitle:** Digital Dining Solutions
+- **Tagline:** One system. From the table to the till.
+- **Core message:** SMART ORDERING. STRONGER RESTAURANTS.
+
+## Colors (usage ratio: 60% navy / 25% neutrals / 10% teal / 5% gold)
+
+| Token | HEX | Role |
+|-------|-----|------|
+| Midnight Navy | `#081620` | Primary dark |
+| Deep Navy | `#0D2533` | Secondary dark |
+| Qrio Teal | `#00C2B8` | Primary teal — product/action |
+| Aqua Teal | `#49E0D2` | Secondary teal |
+| Deep Teal | `#008F8A` | Deep teal |
+| Warm Gold | `#D4AF37` | Premium highlight (sparingly) |
+| Champagne | `#E7C873` | Soft gold |
+| White | `#F8FAFA` | Clarity |
+| Success | `#38C98A` | |
+| Warning | `#F2B84B` | |
+| Error | `#F16B6B` | |
+
+Gradients: Qrio `#006D73→#00C2B8→#49E0D2` | Hero Dark `#030B10→#081620→#0D2533` | Gold `#A87916→#D4AF37→#E7C873`
+
+**Teal = technology/action. Gold = premium/trust (sparingly). Navy = foundation.**
+
+## Typography
+
+- **Poppins** — headings, hero, nav, KPIs (SemiBold/Bold for H1–H2)
+- **Inter** — body, dashboards, tables, labels, forms (Regular body, Medium/SemiBold labels)
+
+## Visual Language
+
+Use: circular rings, QR/grid patterns, thin technical lines, teal glow, restrained gold, rounded rectangles, dark premium backgrounds.
+
+Avoid: rainbow gradients, purple, generic blue SaaS, cartoon food, heavy glassmorphism, noisy backgrounds, excessive shadows.
+
+## Personality
+
+Confident, Modern, Premium, Reliable, Human, Growth-focused — polished for fine dining, not a colorful food app.
+
+## Logo Rules
+
+Never rotate, recolor, stretch, shadow, or place on busy backgrounds. Icon (linked Q/QR) must work without wordmark.

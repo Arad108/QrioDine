@@ -1,0 +1,92 @@
+{
+  "baseUrl": "http://localhost:3104",
+  "timestamp": "2026-09-02T11:00:16.805Z",
+  "routes": [
+    {
+      "route": "/",
+      "url": "http://localhost:3104",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "route": "/features",
+      "url": "http://localhost:3104/features",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "route": "/solutions",
+      "url": "http://localhost:3104/solutions",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "route": "/how-it-works",
+      "url": "http://localhost:3104/how-it-works",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "route": "/pricing",
+      "url": "http://localhost:3104/pricing",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "route": "/licensing",
+      "url": "http://localhost:3104/licensing",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "route": "/demo",
+      "url": "http://localhost:3104/demo",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "route": "/pilot",
+      "url": "http://localhost:3104/pilot",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "route": "/faq",
+      "url": "http://localhost:3104/faq",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "route": "/about",
+      "url": "http://localhost:3104/about",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "route": "/contact",
+      "url": "http://localhost:3104/contact",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "route": "/privacy",
+      "url": "http://localhost:3104/privacy",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "route": "/terms",
+      "url": "http://localhost:3104/terms",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "route": "/this-route-does-not-exist",
+      "url": "http://localhost:3104/this-route-does-not-exist",
+      "status": 404,
+      "ok": true
+    }
+  ],
+  "consoleErrors": [],
+  "failures": []
+}

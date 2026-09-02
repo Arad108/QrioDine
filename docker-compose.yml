@@ -1,0 +1,60 @@
+# DineLy local development infrastructure — isolated from other projects.
+# Project name: dinely (use `docker compose -p dinely up -d` to avoid collisions)
+#
+# Ports (DineLy-specific):
+#   PostgreSQL: 5433
+#   Redis:      6380
+#
+# Do NOT run `docker compose down` without `-p dinely`.
+# Do NOT use global prune commands.
+
+name: dinely
+
+services:
+  dinely-postgres:
+    image: postgres:16-alpine
+    container_name: dinely-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: dinely
+      POSTGRES_USER: dinely
+      POSTGRES_PASSWORD: ${DINELY_POSTGRES_PASSWORD:-dinely_dev_password}
+    ports:
+      - '5433:5432'
+    volumes:
+      - dinely-postgres-data:/var/lib/postgresql/data
+    networks:
+      - dinely-network
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U dinely -d dinely']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  dinely-redis:
+    image: redis:7-alpine
+    container_name: dinely-redis
+    restart: unless-stopped
+    command: redis-server --requirepass ${DINELY_REDIS_PASSWORD:-dinely_dev_redis} --appendonly yes
+    ports:
+      - '6380:6379'
+    volumes:
+      - dinely-redis-data:/data
+    networks:
+      - dinely-network
+    healthcheck:
+      test: ['CMD', 'redis-cli', '-a', '${DINELY_REDIS_PASSWORD:-dinely_dev_redis}', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  dinely-network:
+    name: dinely-network
+    driver: bridge
+
+volumes:
+  dinely-postgres-data:
+    name: dinely-postgres-data
+  dinely-redis-data:
+    name: dinely-redis-data

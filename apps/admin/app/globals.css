@@ -1,0 +1,20 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-midnight-navy: #081620;
+  --color-deep-navy: #0d2533;
+  --color-qrio-teal: #00c2b8;
+  --color-white: #f8fafa;
+  --color-soft-gray: #d8e0e3;
+  --color-medium-gray: #9aa8af;
+  --font-heading: 'Poppins', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-midnight-navy);
+  color: var(--color-white);
+  font-family: var(--font-body);
+}

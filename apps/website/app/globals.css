@@ -1,0 +1,411 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Palette extracted from official 3D Q+D logo mark (qriodine-mark.jpg).
+ * Dominant teal/cyan: #00d0d0, highlights #18e0e0, shadows #008098,
+ * gold accent #f8d868, near-black grounds #000000 / #001820.
+ */
+:root {
+  --color-midnight-navy: #000000;
+  --color-deep-navy: #001820;
+  --color-qrio-teal: #00d0d0;
+  --color-aqua-teal: #18e0e0;
+  --color-deep-teal: #008098;
+  --color-warm-gold: #f8d868;
+  --color-champagne: #f8e070;
+  --color-white: #f8fafa;
+  --color-soft-gray: #b8c8cc;
+  --color-medium-gray: #8aa0a8;
+  --color-dark-gray: #002830;
+  --color-success: #38c98a;
+  --color-warning: #f2b84b;
+  --color-error: #f16b6b;
+  --color-qrio-teal-rgb: 0, 208, 208;
+  --color-aqua-teal-rgb: 24, 224, 224;
+  --color-warm-gold-rgb: 248, 216, 104;
+  --gradient-qrio: linear-gradient(135deg, #007080, #00d0d0, #18e0e0);
+  --gradient-hero-dark: linear-gradient(180deg, #000000, #001820, #002830);
+  --header-height: 4.5rem;
+  --font-heading: 'Poppins', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+body {
+  background: var(--color-midnight-navy);
+  color: var(--color-white);
+  font-family: var(--font-body);
+}
+
+.font-heading {
+  font-family: var(--font-heading);
+}
+
+[id] {
+  scroll-margin-top: calc(var(--header-height) + 1rem);
+}
+
+/* Logo mark — dim cyan splash at rest, full glow on hover */
+.logo-mark {
+  aspect-ratio: 250 / 160;
+  min-width: 2.5rem;
+}
+
+.logo-mark__splash {
+  position: absolute;
+  inset: -28%;
+  z-index: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle at 45% 42%,
+      rgba(var(--color-aqua-teal-rgb), 0.22) 0%,
+      rgba(var(--color-qrio-teal-rgb), 0.12) 42%,
+      transparent 72%
+    );
+  opacity: 0.06;
+  filter: blur(14px);
+  transform: scale(0.92);
+  transition:
+    opacity 0.5s var(--ease-out-expo),
+    transform 0.5s var(--ease-out-expo),
+    filter 0.5s var(--ease-out-expo);
+  pointer-events: none;
+}
+
+.logo-mark__img {
+  mix-blend-mode: normal;
+  filter: brightness(0.94) saturate(0.92);
+  transition: filter 0.5s var(--ease-out-expo);
+}
+
+.logo-brand:hover .logo-mark__splash,
+.logo-brand:focus-visible .logo-mark__splash {
+  opacity: 0.34;
+  transform: scale(1.05);
+  filter: blur(16px);
+}
+
+.logo-brand:hover .logo-mark__img,
+.logo-brand:focus-visible .logo-mark__img {
+  filter:
+    brightness(1)
+    saturate(1)
+    drop-shadow(0 0 10px rgba(var(--color-qrio-teal-rgb), 0.28))
+    drop-shadow(0 0 22px rgba(var(--color-aqua-teal-rgb), 0.14));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-mark__splash,
+  .logo-mark__img {
+    transition: none;
+  }
+}
+
+/* Premium shimmer border for hero visual */
+.hero-visual-frame {
+  position: relative;
+  border-radius: 1rem;
+  background: var(--color-deep-navy);
+  overflow: hidden;
+}
+
+.hero-visual-frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    transparent 0%,
+    rgba(var(--color-qrio-teal-rgb), 0.5) 25%,
+    rgba(var(--color-aqua-teal-rgb), 0.8) 50%,
+    rgba(var(--color-warm-gold-rgb), 0.4) 75%,
+    transparent 100%
+  );
+  background-size: 300% 300%;
+  animation: shimmer-border 6s ease infinite;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.hero-visual-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(var(--color-qrio-teal-rgb), 0.03) 50%,
+    transparent 100%
+  );
+  animation: scan-line 4s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+
+@keyframes shimmer-border {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes scan-line {
+  0%, 100% { transform: translateY(-100%); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateY(100%); opacity: 0; }
+}
+
+@keyframes grid-drift {
+  0% { transform: translate(0, 0); }
+  100% { transform: translate(32px, 32px); }
+}
+
+.animate-grid-drift {
+  animation: grid-drift 20s linear infinite;
+}
+
+.text-gradient-qrio {
+  background: var(--gradient-qrio);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.text-shimmer-gold {
+  background: linear-gradient(
+    90deg,
+    var(--color-warm-gold) 0%,
+    var(--color-champagne) 40%,
+    var(--color-warm-gold) 80%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: text-shimmer 4s linear infinite;
+}
+
+@keyframes text-shimmer {
+  to { background-position: 200% center; }
+}
+
+.card-glow-hover {
+  transition:
+    transform 0.5s var(--ease-out-expo),
+    border-color 0.4s ease,
+    box-shadow 0.5s var(--ease-out-expo);
+}
+
+.card-glow-hover:hover {
+  transform: translateY(-4px);
+  border-color: rgba(var(--color-qrio-teal-rgb), 0.45);
+  box-shadow:
+    0 0 0 1px rgba(var(--color-qrio-teal-rgb), 0.15),
+    0 20px 40px -12px rgba(var(--color-qrio-teal-rgb), 0.25),
+    0 0 60px -20px rgba(var(--color-aqua-teal-rgb), 0.3);
+}
+
+.nav-link-underline {
+  position: relative;
+}
+
+.nav-link-underline::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--gradient-qrio);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.45s var(--ease-out-expo);
+}
+
+.nav-link-underline:hover::after,
+.nav-link-underline[data-active='true']::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+.btn-magnetic {
+  transition: transform 0.35s var(--ease-out-expo), box-shadow 0.35s ease;
+}
+
+.btn-magnetic:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -8px rgba(var(--color-qrio-teal-rgb), 0.45);
+}
+
+.phone-screen-enter {
+  animation: phone-slide-in 0.45s var(--ease-out-expo) forwards;
+}
+
+@keyframes phone-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px) scale(0.98);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+.progress-dot {
+  transition: all 0.4s var(--ease-out-expo);
+}
+
+.progress-dot-active {
+  background: var(--color-qrio-teal);
+  box-shadow: 0 0 12px rgba(var(--color-qrio-teal-rgb), 0.6);
+  transform: scale(1.25);
+}
+
+@keyframes ring-draw {
+  from {
+    stroke-dashoffset: 380;
+    opacity: 0;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.animate-ring-draw {
+  stroke-dasharray: 380;
+  animation: ring-draw 2s var(--ease-out-expo) forwards;
+}
+
+.phone-demo-visual {
+  min-height: 200px;
+}
+
+.phone-demo-visual img,
+.phone-demo-visual svg {
+  max-width: 100%;
+}
+
+/* Hero — live dining flow visual */
+.hero-dining-flow {
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 40%, rgba(var(--color-qrio-teal-rgb), 0.08), transparent 70%),
+    var(--color-deep-navy);
+}
+
+.hero-dining-flow__glow {
+  background:
+    radial-gradient(circle at 25% 75%, rgba(var(--color-qrio-teal-rgb), 0.12), transparent 45%),
+    radial-gradient(circle at 75% 25%, rgba(var(--color-warm-gold-rgb), 0.08), transparent 40%);
+}
+
+.hero-dining-flow__grid {
+  background-image:
+    linear-gradient(rgba(var(--color-qrio-teal-rgb), 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--color-qrio-teal-rgb), 0.04) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 50%, black 20%, transparent 75%);
+}
+
+.hero-dining-flow__card {
+  transition:
+    transform 0.45s var(--ease-out-expo),
+    box-shadow 0.45s ease;
+}
+
+.hero-dining-flow:hover .hero-dining-flow__card {
+  box-shadow: 0 0 32px -8px rgba(var(--color-qrio-teal-rgb), 0.2);
+}
+
+.hero-dining-flow__chip {
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.45);
+}
+
+/* Responsive food thumbnails — used in hero, phone demo, menus */
+.food-image {
+  position: relative;
+  display: block;
+}
+
+.food-image--xs {
+  width: 2rem;
+  height: 2rem;
+}
+
+.food-image--sm {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.food-image--md {
+  width: 3rem;
+  height: 3rem;
+}
+
+.food-image--lg {
+  width: 4rem;
+  height: 4rem;
+}
+
+.food-image--hero {
+  width: 100%;
+  height: 6rem;
+  border-radius: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .food-image--xs {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .food-image--sm {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .food-image--md {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+
+  .food-image--lg {
+    width: 4.5rem;
+    height: 4.5rem;
+  }
+
+  .food-image--hero {
+    height: 7rem;
+  }
+}

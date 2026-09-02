@@ -1,0 +1,938 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ───────────────────────────────────────────────────────────────────
+
+enum UserRole {
+  SUPER_ADMIN
+  RESTAURANT_OWNER
+  RESTAURANT_STAFF
+}
+
+enum RestaurantStaffRole {
+  OWNER
+  STAFF
+}
+
+enum AnalyticsLevel {
+  basic
+  advanced
+}
+
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  EXPIRED
+  CANCELLED
+  SUSPENDED
+}
+
+enum AccessKeyType {
+  TRIAL
+  ACTIVATION
+  DEMO
+}
+
+enum AccessKeyStatus {
+  ACTIVE
+  USED
+  EXPIRED
+  REVOKED
+}
+
+enum DietaryType {
+  veg
+  non_veg
+  vegan
+  egg
+}
+
+enum OrderStatus {
+  PENDING
+  NEW
+  ACCEPTED
+  PREPARING
+  READY
+  SERVED
+  CANCELLED
+  REJECTED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+  NOT_REQUIRED
+  PAY_AT_RESTAURANT
+}
+
+enum PaymentMethod {
+  razorpay
+  cash
+  counter
+  upi
+}
+
+enum LoyaltyTransactionType {
+  EARN
+  REDEEM
+  ADJUST
+  EXPIRE
+}
+
+enum RewardType {
+  flat_discount
+  percentage_discount
+  free_item
+}
+
+enum OfferType {
+  percentage
+  flat
+  free_item
+  buy_x_get_y
+}
+
+enum OfferApplicableTo {
+  all
+  category
+  item
+}
+
+enum CustomerEligibility {
+  all
+  first_order
+  repeat
+}
+
+enum UpsellTriggerType {
+  item_added
+  category_added
+  cart_amount
+  item_count
+}
+
+enum UpsellRecommendationType {
+  item
+  category
+}
+
+enum UpsellDiscountType {
+  none
+  flat
+  percentage
+}
+
+// ─── Users & Auth ────────────────────────────────────────────────────────────
+
+model User {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email           String    @unique @db.VarChar(255)
+  passwordHash    String    @map("password_hash") @db.VarChar(255)
+  role            UserRole
+  firstName       String?   @map("first_name") @db.VarChar(100)
+  lastName        String?   @map("last_name") @db.VarChar(100)
+  phone           String?   @db.VarChar(20)
+  isActive        Boolean   @default(true) @map("is_active")
+  emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(6)
+  lastLoginAt     DateTime? @map("last_login_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  refreshTokens           RefreshToken[]
+  passwordResetTokens     PasswordResetToken[]
+  restaurantStaff         RestaurantStaff[]
+  accessKeysCreated       AccessKey[]            @relation("AccessKeyCreatedBy")
+  loyaltyAdjustments      LoyaltyTransaction[]   @relation("LoyaltyTransactionCreatedBy")
+  auditLogs               AuditLog[]
+
+  @@index([role], map: "idx_users_role")
+  @@index([deletedAt], map: "idx_users_deleted_at")
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(64)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId], map: "idx_refresh_tokens_user_id")
+  @@map("refresh_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(64)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("password_reset_tokens")
+}
+
+// ─── Tenants ─────────────────────────────────────────────────────────────────
+
+model Restaurant {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String    @db.VarChar(255)
+  slug        String    @unique @db.VarChar(100)
+  ownerName   String?   @map("owner_name") @db.VarChar(255)
+  email       String?   @db.VarChar(255)
+  phone       String?   @db.VarChar(20)
+  address     String?   @db.Text
+  city        String?   @db.VarChar(100)
+  state       String?   @db.VarChar(100)
+  country     String    @default("India") @db.VarChar(100)
+  pincode     String?   @db.VarChar(10)
+  logoUrl     String?   @map("logo_url") @db.Text
+  description String?   @db.Text
+  gstNumber   String?   @map("gst_number") @db.VarChar(20)
+  isActive    Boolean   @default(true) @map("is_active")
+  timezone    String    @default("Asia/Kolkata") @db.VarChar(50)
+  currency    String    @default("INR") @db.VarChar(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  settings         RestaurantSettings?
+  staff            RestaurantStaff[]
+  subscriptions    Subscription[]
+  accessKeys       AccessKey[]
+  tables           RestaurantTable[]
+  qrCodes          QrCode[]
+  menuCategories   MenuCategory[]
+  menuItems        MenuItem[]
+  variantGroups    VariantGroup[]
+  variants         Variant[]
+  addonGroups      AddonGroup[]
+  addons           Addon[]
+  orders           Order[]
+  orderItems       OrderItem[]
+  payments         Payment[]
+  customers        Customer[]
+  loyaltyConfig    LoyaltyConfig?
+  loyaltyAccounts  LoyaltyAccount[]
+  loyaltyTransactions LoyaltyTransaction[]
+  rewards          Reward[]
+  offers           Offer[]
+  coupons          Coupon[]
+  offerUsages      OfferUsage[]
+  upsellRules      UpsellRule[]
+  feedback         Feedback[]
+  auditLogs        AuditLog[]
+
+  @@index([isActive], map: "idx_restaurants_is_active")
+  @@index([deletedAt], map: "idx_restaurants_deleted_at")
+  @@map("restaurants")
+}
+
+model RestaurantStaff {
+  id           String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId String              @map("restaurant_id") @db.Uuid
+  userId       String              @map("user_id") @db.Uuid
+  role         RestaurantStaffRole
+  permissions  String[]            @default([])
+  isActive     Boolean             @default(true) @map("is_active")
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+  user       User       @relation(fields: [userId], references: [id])
+
+  @@unique([restaurantId, userId])
+  @@index([restaurantId], map: "idx_restaurant_staff_restaurant_id")
+  @@index([userId], map: "idx_restaurant_staff_user_id")
+  @@map("restaurant_staff")
+}
+
+model RestaurantSettings {
+  id                         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId               String   @unique @map("restaurant_id") @db.Uuid
+  allowGuestOrdering         Boolean  @default(true) @map("allow_guest_ordering")
+  requirePhoneForOrder       Boolean  @default(false) @map("require_phone_for_order")
+  autoAcceptOrders           Boolean  @default(false) @map("auto_accept_orders")
+  orderPreparationTimeMinutes Int     @default(20) @map("order_preparation_time_minutes")
+  paymentMethods             String[] @default(["cash"]) @map("payment_methods")
+  razorpayKeyId              String?  @map("razorpay_key_id") @db.VarChar(100)
+  razorpayKeySecretEncrypted String?  @map("razorpay_key_secret_encrypted") @db.Text
+  gstEnabled                 Boolean  @default(false) @map("gst_enabled")
+  gstPercentage              Decimal  @default(0) @map("gst_percentage") @db.Decimal(5, 2)
+  cgstPercentage             Decimal  @default(0) @map("cgst_percentage") @db.Decimal(5, 2)
+  sgstPercentage             Decimal  @default(0) @map("sgst_percentage") @db.Decimal(5, 2)
+  primaryColor               String?  @map("primary_color") @db.VarChar(7)
+  secondaryColor             String?  @map("secondary_color") @db.VarChar(7)
+  bannerUrl                  String?  @map("banner_url") @db.Text
+  showItemImages             Boolean  @default(true) @map("show_item_images")
+  showUnavailableItems       Boolean  @default(true) @map("show_unavailable_items")
+  notificationEmail          String?  @map("notification_email") @db.VarChar(255)
+  notifyNewOrderEmail        Boolean  @default(true) @map("notify_new_order_email")
+  createdAt                  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+
+  @@map("restaurant_settings")
+}
+
+// ─── Subscriptions ───────────────────────────────────────────────────────────
+
+model SubscriptionPlan {
+  id                   String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                 String         @db.VarChar(100)
+  slug                 String         @unique @db.VarChar(50)
+  description          String?        @db.Text
+  monthlyPrice         Decimal        @map("monthly_price") @db.Decimal(10, 2)
+  annualPrice          Decimal?       @map("annual_price") @db.Decimal(10, 2)
+  trialDays            Int            @default(30) @map("trial_days")
+  maxTables            Int            @default(50) @map("max_tables")
+  maxStaffAccounts     Int            @default(5) @map("max_staff_accounts")
+  maxMenuItems         Int            @default(200) @map("max_menu_items")
+  loyaltyEnabled       Boolean        @default(true) @map("loyalty_enabled")
+  upsellingEnabled     Boolean        @default(true) @map("upselling_enabled")
+  couponsEnabled       Boolean        @default(true) @map("coupons_enabled")
+  onlinePaymentEnabled Boolean        @default(true) @map("online_payment_enabled")
+  analyticsLevel       AnalyticsLevel @default(basic) @map("analytics_level")
+  isActive             Boolean        @default(true) @map("is_active")
+  isPublic             Boolean        @default(true) @map("is_public")
+  sortOrder            Int            @default(0) @map("sort_order")
+  createdAt            DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  subscriptions Subscription[]
+
+  @@map("subscription_plans")
+}
+
+model Subscription {
+  id                     String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId           String             @map("restaurant_id") @db.Uuid
+  planId                 String             @map("plan_id") @db.Uuid
+  status                 SubscriptionStatus
+  trialEndsAt            DateTime?          @map("trial_ends_at") @db.Timestamptz(6)
+  currentPeriodStart     DateTime?          @map("current_period_start") @db.Timestamptz(6)
+  currentPeriodEnd       DateTime?          @map("current_period_end") @db.Timestamptz(6)
+  cancelledAt            DateTime?          @map("cancelled_at") @db.Timestamptz(6)
+  cancellationReason     String?            @map("cancellation_reason") @db.Text
+  gatewaySubscriptionId  String?            @map("gateway_subscription_id") @db.VarChar(255)
+  createdAt              DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  restaurant Restaurant       @relation(fields: [restaurantId], references: [id])
+  plan       SubscriptionPlan @relation(fields: [planId], references: [id])
+
+  @@index([restaurantId], map: "idx_subscriptions_restaurant_id")
+  @@index([status], map: "idx_subscriptions_status")
+  @@index([trialEndsAt], map: "idx_subscriptions_trial_ends_at")
+  @@map("subscriptions")
+}
+
+model AccessKey {
+  id           String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId String          @map("restaurant_id") @db.Uuid
+  keyHash      String          @unique @map("key_hash") @db.VarChar(64)
+  keyDisplay   String          @map("key_display") @db.VarChar(50)
+  type         AccessKeyType
+  status       AccessKeyStatus
+  expiresAt    DateTime?       @map("expires_at") @db.Timestamptz(6)
+  usedAt       DateTime?       @map("used_at") @db.Timestamptz(6)
+  createdById  String          @map("created_by") @db.Uuid
+  notes        String?         @db.Text
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+  createdBy  User       @relation("AccessKeyCreatedBy", fields: [createdById], references: [id])
+
+  @@map("access_keys")
+}
+
+// ─── Tables & QR ─────────────────────────────────────────────────────────────
+
+model RestaurantTable {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId String    @map("restaurant_id") @db.Uuid
+  name         String    @db.VarChar(50)
+  capacity     Int?
+  isActive     Boolean   @default(true) @map("is_active")
+  sortOrder    Int       @default(0) @map("sort_order")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+  qrCodes    QrCode[]
+  orders     Order[]
+
+  @@index([restaurantId], map: "idx_tables_restaurant_id")
+  @@index([isActive], map: "idx_tables_is_active")
+  @@map("tables")
+}
+
+model QrCode {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId String    @map("restaurant_id") @db.Uuid
+  tableId      String    @map("table_id") @db.Uuid
+  token        String    @unique @db.VarChar(100)
+  qrImageUrl   String?   @map("qr_image_url") @db.Text
+  isActive     Boolean   @default(true) @map("is_active")
+  generatedAt  DateTime  @default(now()) @map("generated_at") @db.Timestamptz(6)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  restaurant Restaurant      @relation(fields: [restaurantId], references: [id])
+  table      RestaurantTable @relation(fields: [tableId], references: [id])
+  orders     Order[]
+
+  @@index([tableId], map: "idx_qr_codes_table_id")
+  @@index([restaurantId], map: "idx_qr_codes_restaurant_id")
+  @@map("qr_codes")
+}
+
+// ─── Menu ────────────────────────────────────────────────────────────────────
+
+model MenuCategory {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId String    @map("restaurant_id") @db.Uuid
+  name         String    @db.VarChar(100)
+  description  String?   @db.Text
+  imageUrl     String?   @map("image_url") @db.Text
+  sortOrder    Int       @default(0) @map("sort_order")
+  isActive     Boolean   @default(true) @map("is_active")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  restaurant              Restaurant   @relation(fields: [restaurantId], references: [id])
+  menuItems               MenuItem[]
+  upsellTriggerCategories UpsellRule[] @relation("UpsellTriggerCategory")
+  upsellRecommendedCategories UpsellRule[] @relation("UpsellRecommendedCategory")
+
+  @@map("menu_categories")
+}
+
+model MenuItem {
+  id                     String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId           String      @map("restaurant_id") @db.Uuid
+  categoryId             String      @map("category_id") @db.Uuid
+  name                   String      @db.VarChar(255)
+  description            String?     @db.Text
+  basePrice              Decimal     @map("base_price") @db.Decimal(10, 2)
+  imageUrl               String?     @map("image_url") @db.Text
+  dietaryType            DietaryType @default(veg) @map("dietary_type")
+  dietaryTags            String[]    @default([]) @map("dietary_tags")
+  isAvailable            Boolean     @default(true) @map("is_available")
+  isFeatured             Boolean     @default(false) @map("is_featured")
+  isSpecial              Boolean     @default(false) @map("is_special")
+  preparationTimeMinutes Int?        @map("preparation_time_minutes")
+  sortOrder              Int         @default(0) @map("sort_order")
+  isActive               Boolean     @default(true) @map("is_active")
+  createdAt              DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt              DateTime?   @map("deleted_at") @db.Timestamptz(6)
+
+  restaurant              Restaurant     @relation(fields: [restaurantId], references: [id])
+  category                MenuCategory   @relation(fields: [categoryId], references: [id])
+  variantGroups           VariantGroup[]
+  addonGroups             AddonGroup[]
+  orderItems              OrderItem[]
+  rewardFreeItems         Reward[]       @relation("RewardFreeItem")
+  upsellTriggerItems      UpsellRule[]   @relation("UpsellTriggerItem")
+  upsellRecommendedItems  UpsellRule[]   @relation("UpsellRecommendedItem")
+
+  @@index([restaurantId], map: "idx_menu_items_restaurant_id")
+  @@index([categoryId], map: "idx_menu_items_category_id")
+  @@index([isAvailable], map: "idx_menu_items_is_available")
+  @@index([isFeatured], map: "idx_menu_items_is_featured")
+  @@index([categoryId, isAvailable, sortOrder], map: "idx_menu_items_category_available")
+  @@map("menu_items")
+}
+
+model VariantGroup {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId String   @map("restaurant_id") @db.Uuid
+  itemId       String   @map("item_id") @db.Uuid
+  name         String   @db.VarChar(100)
+  isRequired   Boolean  @default(false) @map("is_required")
+  minSelect    Int      @default(1) @map("min_select")
+  maxSelect    Int      @default(1) @map("max_select")
+  sortOrder    Int      @default(0) @map("sort_order")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+  item       MenuItem   @relation(fields: [itemId], references: [id])
+  variants   Variant[]
+
+  @@map("variant_groups")
+}
+
+model Variant {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId String   @map("restaurant_id") @db.Uuid
+  groupId      String   @map("group_id") @db.Uuid
+  name         String   @db.VarChar(100)
+  priceDelta   Decimal  @default(0) @map("price_delta") @db.Decimal(10, 2)
+  isDefault    Boolean  @default(false) @map("is_default")
+  isActive     Boolean  @default(true) @map("is_active")
+  sortOrder    Int      @default(0) @map("sort_order")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  restaurant        Restaurant         @relation(fields: [restaurantId], references: [id])
+  group             VariantGroup       @relation(fields: [groupId], references: [id])
+  orderItemVariants OrderItemVariant[]
+
+  @@map("variants")
+}
+
+model AddonGroup {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId String   @map("restaurant_id") @db.Uuid
+  itemId       String   @map("item_id") @db.Uuid
+  name         String   @db.VarChar(100)
+  isRequired   Boolean  @default(false) @map("is_required")
+  minSelect    Int      @default(0) @map("min_select")
+  maxSelect    Int      @default(10) @map("max_select")
+  sortOrder    Int      @default(0) @map("sort_order")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+  item       MenuItem   @relation(fields: [itemId], references: [id])
+  addons     Addon[]
+
+  @@map("addon_groups")
+}
+
+model Addon {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId String   @map("restaurant_id") @db.Uuid
+  groupId      String   @map("group_id") @db.Uuid
+  name         String   @db.VarChar(100)
+  price        Decimal  @default(0) @db.Decimal(10, 2)
+  isActive     Boolean  @default(true) @map("is_active")
+  sortOrder    Int      @default(0) @map("sort_order")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  restaurant      Restaurant      @relation(fields: [restaurantId], references: [id])
+  group           AddonGroup      @relation(fields: [groupId], references: [id])
+  orderItemAddons OrderItemAddon[]
+
+  @@map("addons")
+}
+
+// ─── Orders ──────────────────────────────────────────────────────────────────
+
+model Order {
+  id                      String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId            String      @map("restaurant_id") @db.Uuid
+  tableId                 String      @map("table_id") @db.Uuid
+  qrCodeId                String      @map("qr_code_id") @db.Uuid
+  customerId              String?     @map("customer_id") @db.Uuid
+  orderNumber             String      @unique @map("order_number") @db.VarChar(20)
+  status                  OrderStatus @default(NEW)
+  subtotalAmount          Decimal     @map("subtotal_amount") @db.Decimal(10, 2)
+  discountAmount          Decimal     @default(0) @map("discount_amount") @db.Decimal(10, 2)
+  couponDiscountAmount    Decimal     @default(0) @map("coupon_discount_amount") @db.Decimal(10, 2)
+  loyaltyRedemptionAmount Decimal     @default(0) @map("loyalty_redemption_amount") @db.Decimal(10, 2)
+  taxAmount               Decimal     @default(0) @map("tax_amount") @db.Decimal(10, 2)
+  totalAmount             Decimal     @map("total_amount") @db.Decimal(10, 2)
+  couponId                String?     @map("coupon_id") @db.Uuid
+  couponCode              String?     @map("coupon_code") @db.VarChar(50)
+  loyaltyPointsEarned     Int         @default(0) @map("loyalty_points_earned")
+  loyaltyPointsRedeemed   Int         @default(0) @map("loyalty_points_redeemed")
+  specialInstructions     String?     @map("special_instructions") @db.Text
+  cancelledReason         String?     @map("cancelled_reason") @db.Text
+  rejectedReason          String?     @map("rejected_reason") @db.Text
+  acceptedAt              DateTime?   @map("accepted_at") @db.Timestamptz(6)
+  preparedAt              DateTime?   @map("prepared_at") @db.Timestamptz(6)
+  readyAt                 DateTime?   @map("ready_at") @db.Timestamptz(6)
+  servedAt                DateTime?   @map("served_at") @db.Timestamptz(6)
+  cancelledAt             DateTime?   @map("cancelled_at") @db.Timestamptz(6)
+  idempotencyKey          String      @unique @map("idempotency_key") @db.VarChar(100)
+  createdAt               DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  restaurant          Restaurant           @relation(fields: [restaurantId], references: [id])
+  table               RestaurantTable      @relation(fields: [tableId], references: [id])
+  qrCode              QrCode               @relation(fields: [qrCodeId], references: [id])
+  customer            Customer?            @relation(fields: [customerId], references: [id])
+  coupon              Coupon?              @relation(fields: [couponId], references: [id])
+  orderItems          OrderItem[]
+  payments            Payment[]
+  loyaltyTransactions LoyaltyTransaction[]
+  offerUsages         OfferUsage[]
+  feedback            Feedback?
+
+  @@index([restaurantId], map: "idx_orders_restaurant_id")
+  @@index([status], map: "idx_orders_status")
+  @@index([tableId], map: "idx_orders_table_id")
+  @@index([createdAt], map: "idx_orders_created_at")
+  @@index([customerId], map: "idx_orders_customer_id")
+  @@index([restaurantId, status], map: "idx_orders_status_restaurant")
+  @@index([restaurantId, createdAt(sort: Desc)], map: "idx_orders_created_at_restaurant")
+  @@map("orders")
+}
+
+model OrderItem {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId         String   @map("restaurant_id") @db.Uuid
+  orderId              String   @map("order_id") @db.Uuid
+  menuItemId           String?  @map("menu_item_id") @db.Uuid
+  itemName             String   @map("item_name") @db.VarChar(255)
+  unitPriceSnapshot    Decimal  @map("unit_price_snapshot") @db.Decimal(10, 2)
+  variantPriceSnapshot Decimal  @default(0) @map("variant_price_snapshot") @db.Decimal(10, 2)
+  addonTotalSnapshot   Decimal  @default(0) @map("addon_total_snapshot") @db.Decimal(10, 2)
+  quantity             Int
+  lineTotal            Decimal  @map("line_total") @db.Decimal(10, 2)
+  specialInstructions  String?  @map("special_instructions") @db.Text
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  restaurant   Restaurant         @relation(fields: [restaurantId], references: [id])
+  order        Order              @relation(fields: [orderId], references: [id])
+  menuItem     MenuItem?          @relation(fields: [menuItemId], references: [id])
+  variants     OrderItemVariant[]
+  addons       OrderItemAddon[]
+
+  @@map("order_items")
+}
+
+model OrderItemVariant {
+  id                 String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderItemId        String  @map("order_item_id") @db.Uuid
+  variantId          String? @map("variant_id") @db.Uuid
+  variantName        String  @map("variant_name") @db.VarChar(100)
+  priceDeltaSnapshot Decimal @default(0) @map("price_delta_snapshot") @db.Decimal(10, 2)
+
+  orderItem OrderItem @relation(fields: [orderItemId], references: [id])
+  variant   Variant?  @relation(fields: [variantId], references: [id])
+
+  @@map("order_item_variants")
+}
+
+model OrderItemAddon {
+  id            String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderItemId   String  @map("order_item_id") @db.Uuid
+  addonId       String? @map("addon_id") @db.Uuid
+  addonName     String  @map("addon_name") @db.VarChar(100)
+  priceSnapshot Decimal @default(0) @map("price_snapshot") @db.Decimal(10, 2)
+  quantity      Int     @default(1)
+
+  orderItem OrderItem @relation(fields: [orderItemId], references: [id])
+  addon     Addon?    @relation(fields: [addonId], references: [id])
+
+  @@map("order_item_addons")
+}
+
+// ─── Payments ────────────────────────────────────────────────────────────────
+
+model Payment {
+  id               String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId     String        @map("restaurant_id") @db.Uuid
+  orderId          String        @map("order_id") @db.Uuid
+  status           PaymentStatus
+  method           PaymentMethod
+  amount           Decimal       @db.Decimal(10, 2)
+  currency         String        @default("INR") @db.VarChar(3)
+  gatewayOrderId   String?       @map("gateway_order_id") @db.VarChar(255)
+  gatewayPaymentId String?       @map("gateway_payment_id") @db.VarChar(255)
+  gatewaySignature String?       @map("gateway_signature") @db.VarChar(500)
+  gatewayResponse  Json?         @map("gateway_response") @db.JsonB
+  refundId         String?       @map("refund_id") @db.VarChar(255)
+  refundedAt       DateTime?     @map("refunded_at") @db.Timestamptz(6)
+  refundAmount     Decimal?      @map("refund_amount") @db.Decimal(10, 2)
+  idempotencyKey   String        @unique @map("idempotency_key") @db.VarChar(100)
+  failureReason    String?       @map("failure_reason") @db.Text
+  paidAt           DateTime?     @map("paid_at") @db.Timestamptz(6)
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+  order      Order      @relation(fields: [orderId], references: [id])
+
+  @@index([orderId], map: "idx_payments_order_id")
+  @@index([restaurantId], map: "idx_payments_restaurant_id")
+  @@index([gatewayPaymentId], map: "idx_payments_gateway_payment_id")
+  @@index([status], map: "idx_payments_status")
+  @@map("payments")
+}
+
+// ─── Customers ───────────────────────────────────────────────────────────────
+
+model Customer {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId String    @map("restaurant_id") @db.Uuid
+  phone        String    @db.VarChar(20)
+  name         String?   @db.VarChar(255)
+  email        String?   @db.VarChar(255)
+  firstOrderAt DateTime? @map("first_order_at") @db.Timestamptz(6)
+  lastOrderAt  DateTime? @map("last_order_at") @db.Timestamptz(6)
+  totalOrders  Int       @default(0) @map("total_orders")
+  totalSpent   Decimal   @default(0) @map("total_spent") @db.Decimal(12, 2)
+  isActive     Boolean   @default(true) @map("is_active")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  restaurant     Restaurant      @relation(fields: [restaurantId], references: [id])
+  orders         Order[]
+  loyaltyAccount LoyaltyAccount?
+  offerUsages    OfferUsage[]
+  feedback       Feedback[]
+
+  @@unique([restaurantId, phone])
+  @@index([restaurantId], map: "idx_customers_restaurant_id")
+  @@index([phone], map: "idx_customers_phone")
+  @@map("customers")
+}
+
+// ─── Loyalty ─────────────────────────────────────────────────────────────────
+
+model LoyaltyConfig {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId        String   @unique @map("restaurant_id") @db.Uuid
+  isEnabled           Boolean  @default(true) @map("is_enabled")
+  earnPointsPerAmount Decimal  @default(1) @map("earn_points_per_amount") @db.Decimal(10, 4)
+  earnAmountDivisor   Decimal  @default(10) @map("earn_amount_divisor") @db.Decimal(10, 2)
+  minOrderAmountToEarn Decimal @default(0) @map("min_order_amount_to_earn") @db.Decimal(10, 2)
+  pointsExpiryDays    Int      @default(365) @map("points_expiry_days")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+
+  @@map("loyalty_configs")
+}
+
+model LoyaltyAccount {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId           String   @map("restaurant_id") @db.Uuid
+  customerId               String   @unique @map("customer_id") @db.Uuid
+  pointsBalance            Int      @default(0) @map("points_balance")
+  lifetimePointsEarned     Int      @default(0) @map("lifetime_points_earned")
+  lifetimePointsRedeemed   Int      @default(0) @map("lifetime_points_redeemed")
+  isActive                 Boolean  @default(true) @map("is_active")
+  createdAt                DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  restaurant   Restaurant           @relation(fields: [restaurantId], references: [id])
+  customer     Customer             @relation(fields: [customerId], references: [id])
+  transactions LoyaltyTransaction[]
+
+  @@unique([restaurantId, customerId])
+  @@map("loyalty_accounts")
+}
+
+model LoyaltyTransaction {
+  id               String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId     String                 @map("restaurant_id") @db.Uuid
+  loyaltyAccountId String                 @map("loyalty_account_id") @db.Uuid
+  orderId          String?                @map("order_id") @db.Uuid
+  type             LoyaltyTransactionType
+  points           Int
+  balanceAfter     Int                    @map("balance_after")
+  description      String?                @db.Text
+  createdById      String?                @map("created_by") @db.Uuid
+  createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  restaurant     Restaurant     @relation(fields: [restaurantId], references: [id])
+  loyaltyAccount LoyaltyAccount @relation(fields: [loyaltyAccountId], references: [id])
+  order          Order?         @relation(fields: [orderId], references: [id])
+  createdBy      User?          @relation("LoyaltyTransactionCreatedBy", fields: [createdById], references: [id])
+
+  @@index([loyaltyAccountId], map: "idx_loyalty_transactions_account_id")
+  @@index([orderId], map: "idx_loyalty_transactions_order_id")
+  @@index([restaurantId], map: "idx_loyalty_transactions_restaurant_id")
+  @@index([loyaltyAccountId, createdAt(sort: Desc)], map: "idx_loyalty_transactions_account")
+  @@map("loyalty_transactions")
+}
+
+model Reward {
+  id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId   String     @map("restaurant_id") @db.Uuid
+  name           String     @db.VarChar(255)
+  description    String?    @db.Text
+  pointsRequired Int        @map("points_required")
+  rewardType     RewardType @map("reward_type")
+  rewardValue    Decimal    @map("reward_value") @db.Decimal(10, 2)
+  freeItemId     String?    @map("free_item_id") @db.Uuid
+  isActive       Boolean    @default(true) @map("is_active")
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+  freeItem   MenuItem?  @relation("RewardFreeItem", fields: [freeItemId], references: [id])
+
+  @@map("rewards")
+}
+
+// ─── Offers & Coupons ────────────────────────────────────────────────────────
+
+model Offer {
+  id                  String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId        String              @map("restaurant_id") @db.Uuid
+  name                String              @db.VarChar(255)
+  description         String?             @db.Text
+  type                OfferType
+  value               Decimal             @db.Decimal(10, 2)
+  minOrderAmount      Decimal             @default(0) @map("min_order_amount") @db.Decimal(10, 2)
+  maxDiscountAmount   Decimal?            @map("max_discount_amount") @db.Decimal(10, 2)
+  applicableTo        OfferApplicableTo   @default(all) @map("applicable_to")
+  categoryIds         String[]            @default([]) @map("category_ids") @db.Uuid
+  itemIds             String[]            @default([]) @map("item_ids") @db.Uuid
+  customerEligibility CustomerEligibility @default(all) @map("customer_eligibility")
+  minOrdersCount      Int                 @default(0) @map("min_orders_count")
+  startAt             DateTime?           @map("start_at") @db.Timestamptz(6)
+  endAt               DateTime?           @map("end_at") @db.Timestamptz(6)
+  daysOfWeek          Int[]               @default([]) @map("days_of_week")
+  timeStart           DateTime?           @map("time_start") @db.Time(6)
+  timeEnd             DateTime?           @map("time_end") @db.Time(6)
+  usageLimit          Int?                @map("usage_limit")
+  usageCount          Int                 @default(0) @map("usage_count")
+  perCustomerLimit    Int                 @default(1) @map("per_customer_limit")
+  isActive            Boolean             @default(true) @map("is_active")
+  createdAt           DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt           DateTime?           @map("deleted_at") @db.Timestamptz(6)
+
+  restaurant  Restaurant   @relation(fields: [restaurantId], references: [id])
+  coupons     Coupon[]
+  offerUsages OfferUsage[]
+
+  @@map("offers")
+}
+
+model Coupon {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId String   @map("restaurant_id") @db.Uuid
+  offerId      String   @map("offer_id") @db.Uuid
+  code         String   @db.VarChar(50)
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  restaurant  Restaurant   @relation(fields: [restaurantId], references: [id])
+  offer       Offer        @relation(fields: [offerId], references: [id])
+  orders      Order[]
+  offerUsages OfferUsage[]
+
+  @@unique([restaurantId, code])
+  @@map("coupons")
+}
+
+model OfferUsage {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId   String   @map("restaurant_id") @db.Uuid
+  offerId        String   @map("offer_id") @db.Uuid
+  couponId       String?  @map("coupon_id") @db.Uuid
+  orderId        String   @map("order_id") @db.Uuid
+  customerId     String?  @map("customer_id") @db.Uuid
+  discountAmount Decimal  @map("discount_amount") @db.Decimal(10, 2)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+  offer      Offer      @relation(fields: [offerId], references: [id])
+  coupon     Coupon?    @relation(fields: [couponId], references: [id])
+  order      Order      @relation(fields: [orderId], references: [id])
+  customer   Customer?  @relation(fields: [customerId], references: [id])
+
+  @@unique([offerId, orderId])
+  @@index([offerId, customerId], map: "idx_offer_usages_offer_customer")
+  @@map("offer_usages")
+}
+
+// ─── Upsell ──────────────────────────────────────────────────────────────────
+
+model UpsellRule {
+  id                    String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId          String                   @map("restaurant_id") @db.Uuid
+  name                  String                   @db.VarChar(255)
+  triggerType           UpsellTriggerType        @map("trigger_type")
+  triggerItemId         String?                  @map("trigger_item_id") @db.Uuid
+  triggerCategoryId     String?                  @map("trigger_category_id") @db.Uuid
+  triggerAmount         Decimal?                 @map("trigger_amount") @db.Decimal(10, 2)
+  triggerItemCount      Int?                     @map("trigger_item_count")
+  recommendationType    UpsellRecommendationType @map("recommendation_type")
+  recommendedItemId     String?                  @map("recommended_item_id") @db.Uuid
+  recommendedCategoryId String?                  @map("recommended_category_id") @db.Uuid
+  message               String                   @db.Text
+  discountType          UpsellDiscountType       @default(none) @map("discount_type")
+  discountValue         Decimal                  @default(0) @map("discount_value") @db.Decimal(10, 2)
+  priority              Int                      @default(0)
+  maxDisplayPerSession  Int                      @default(1) @map("max_display_per_session")
+  isActive              Boolean                  @default(true) @map("is_active")
+  startAt               DateTime?                @map("start_at") @db.Timestamptz(6)
+  endAt                 DateTime?                @map("end_at") @db.Timestamptz(6)
+  createdAt             DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  restaurant            Restaurant    @relation(fields: [restaurantId], references: [id])
+  triggerItem           MenuItem?     @relation("UpsellTriggerItem", fields: [triggerItemId], references: [id])
+  triggerCategory       MenuCategory? @relation("UpsellTriggerCategory", fields: [triggerCategoryId], references: [id])
+  recommendedItem       MenuItem?     @relation("UpsellRecommendedItem", fields: [recommendedItemId], references: [id])
+  recommendedCategory   MenuCategory? @relation("UpsellRecommendedCategory", fields: [recommendedCategoryId], references: [id])
+
+  @@map("upsell_rules")
+}
+
+// ─── Feedback & Audit ────────────────────────────────────────────────────────
+
+model Feedback {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId String   @map("restaurant_id") @db.Uuid
+  orderId      String   @unique @map("order_id") @db.Uuid
+  customerId   String?  @map("customer_id") @db.Uuid
+  rating       Int      @db.SmallInt
+  comment      String?  @db.Text
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+  order      Order      @relation(fields: [orderId], references: [id])
+  customer   Customer?  @relation(fields: [customerId], references: [id])
+
+  @@map("feedback")
+}
+
+model AuditLog {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId String?  @map("restaurant_id") @db.Uuid
+  userId       String?  @map("user_id") @db.Uuid
+  action       String   @db.VarChar(100)
+  entityType   String?  @map("entity_type") @db.VarChar(100)
+  entityId     String?  @map("entity_id") @db.Uuid
+  oldValue     Json?    @map("old_value") @db.JsonB
+  newValue     Json?    @map("new_value") @db.JsonB
+  ipAddress    String?  @map("ip_address") @db.Inet
+  userAgent    String?  @map("user_agent") @db.Text
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  restaurant Restaurant? @relation(fields: [restaurantId], references: [id])
+  user       User?       @relation(fields: [userId], references: [id])
+
+  @@index([restaurantId], map: "idx_audit_logs_restaurant_id")
+  @@index([userId], map: "idx_audit_logs_user_id")
+  @@index([action], map: "idx_audit_logs_action")
+  @@index([entityType, entityId], map: "idx_audit_logs_entity_type_id")
+  @@index([createdAt], map: "idx_audit_logs_created_at")
+  @@map("audit_logs")
+}
