@@ -1,6 +1,6 @@
 # QR experience
 
-Scan a table QR, watch it become a dish, read the menu. This covers what exists, how it fits together, the animation timings and the visual direction. Endpoint details are in [API.md](API.md) §6.16; loading a restaurant is in [restaurant-import/README.md](restaurant-import/README.md).
+Scan a table QR, watch the QrioDine logo become a dish, read the menu. This covers what exists, how it fits together, the animation timings and the visual direction. Endpoint details are in [API.md](API.md) §6.16; loading a restaurant is in [restaurant-import/README.md](restaurant-import/README.md).
 
 ## What exists (December 2026)
 
@@ -38,32 +38,32 @@ Guest phone ── /q/<token> ──► Customer app (Next.js, 3100)
 | Import | `apps/api/prisma/import.ts`, `apps/api/prisma/import/` |
 | Page flow and fallbacks | `apps/customer/components/GuestExperience.tsx` |
 | Dish choice | `apps/customer/lib/select-dish.ts` |
-| Animation | `apps/customer/lib/reveal/` |
+| Animation and menu | `apps/customer/components/opening/` |
+| Dish cut-outs, motion names, random numbers | `apps/customer/lib/reveal/` |
 
 ## Animation
 
-The cubes are a live simulation, not a video: one Three.js draw call of roughly 5,000–9,000 cubes, moved entirely on the GPU. The cubes that make up the QR are the same ones that form the dish.
+Ingredients assemble into the QrioDine logo, the logo crumbles into cubes, and the cubes form one of the restaurant's dishes, which travels into the menu. It is drawn live with Three.js, not played from a video.
 
-Times are in seconds and live in `lib/reveal/timeline.ts`.
+Times are in seconds and live in `components/opening/engine/timeline.ts`.
 
 | Time | What happens |
 |---|---|
-| 0.0 | The page's own QR, whole and scannable |
-| 0.5 | It breaks into cubes |
-| 0.95–1.6 | Cubes rush past the viewer; the screen darkens around a food-shaped window |
-| to 3.0 | One of six movements: vortex, wave, burst, orbit, magnetic, fold |
-| 3.0 | Cubes gather into a monochrome dish |
-| 4.15 | The dish's real colours spread through it |
-| 4.7 | Blocks resolve into the photograph |
-| 4.85 | Restaurant name |
-| 5.7 | Menu |
+| 0.0 | Ingredients burst out and spin into a ring |
+| 1.6 | They become the logo, which holds still from 2.15 |
+| 2.5 | It crumbles; cubes follow one of six movements: vortex, wave, burst, orbit, magnetic, fold |
+| 4.0 | A monochrome dish forms, gains its colours, then becomes the photograph |
+| 4.95 | Restaurant name |
+| 5.45 | Menu |
+
+The full sequence, component interface and test results are in [the animation handoff](handoffs/qrio-animation-workstream-handoff.md).
 
 Each run picks its dish, movement, direction, speed, tilt and spread from a random seed, so the same seed always replays the same animation. Dishes with a higher `featured_weight` appear more often.
 
 | Situation | What the guest gets |
 |---|---|
 | Slow photo | The movement continues for up to 4 more seconds |
-| Missing or broken photo | The QrioDine mark forms instead |
+| Missing or broken photo | The logo, then the menu |
 | Reduced motion, no WebGL, or graphics failure | The menu |
 | Skip to menu | The menu |
 | Slow device | Lower resolution, adjusted while running |
@@ -73,7 +73,7 @@ For development, add to the URL: `?motion=orbit`, `?seed=11`, `?debug=1`.
 
 ## Visual direction
 
-- **Animation:** warm charcoal room, ivory and dark matte cubes, a restrained gold edge light. The food is the only strong colour.
+- **Animation:** navy room, teal and ivory logo, matte cubes with a restrained gold edge light.
 - **Menu:** QrioDine navy, with gold for the featured price and teal for the wordmark and controls.
 - **Type:** Poppins headings, Inter body.
 

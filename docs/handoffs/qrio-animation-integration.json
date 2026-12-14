@@ -1,6 +1,6 @@
 {
   "feature": "customer-opening",
-  "status": "built-not-integrated",
+  "status": "integrated",
   "branch": "feat/qr-experience",
   "app": "apps/customer",
   "entryPoint": {
@@ -31,7 +31,7 @@
     "lib/reveal/families.ts",
     "lib/reveal/random.ts"
   ],
-  "replacesAfterIntegration": [
+  "unusedSinceIntegration": [
     "components/RevealStage.tsx",
     "components/MenuView.tsx",
     "lib/reveal/engine.ts",
@@ -43,5 +43,5 @@
   "previewRoute": "/preview/opening/<table token>",
   "previewInProduction": "only with OPENING_PREVIEW=1",
   "backendChanges": false,
-  "outstanding": ["physical phone test", "integration into GuestExperience", "real cart behind onChange"]
+  "outstanding": ["physical phone test", "delete unused V1 files", "real cart behind onChange"]
 }

@@ -1,15 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { LOGO_MARK_SRC } from '@qriodine/ui';
+import { useEffect, useState } from 'react';
 import { ApiError, fetchTable, type MenuItem, type TableData } from '@/lib/api';
-import { loadDish, type DishAsset } from '@/lib/reveal/dish';
 import type { Family } from '@/lib/reveal/families';
 import { createRandom, randomSeed } from '@/lib/reveal/random';
 import { selectDish } from '@/lib/select-dish';
-import { MenuView } from './MenuView';
 import { Notice } from './Notice';
-import { RevealStage, type RevealResult } from './RevealStage';
+import { OpeningExperience } from './opening';
 
 const ERRORS: Record<string, { title: string; message: string }> = {
   QR_INVALID: {
@@ -54,11 +51,6 @@ const lastDish = {
   },
 };
 
-interface Featured {
-  item: MenuItem | null;
-  asset: DishAsset;
-}
-
 interface GuestExperienceProps {
   token: string;
   seed: number | undefined;
@@ -66,58 +58,33 @@ interface GuestExperienceProps {
   debug: boolean;
 }
 
-export function GuestExperience({ token, seed: fixedSeed, family, debug }: GuestExperienceProps) {
+/** A table's page: loads its menu, picks the dish for the opening, and explains any problem. */
+export function GuestExperience({ token, seed, family, debug }: GuestExperienceProps) {
   const [attempt, setAttempt] = useState(0);
-  const [data, setData] = useState<TableData | null>(null);
+  const [table, setTable] = useState<{ data: TableData; dish: MenuItem | null } | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
-  const [featured, setFeatured] = useState<Featured | null>(null);
-  /** Set on the client only: whether to animate, with which seed and which URL. */
-  const [run, setRun] = useState<{ seed: number; url: string } | null>(null);
-  const [result, setResult] = useState<RevealResult | null>(null);
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setResult({ dishRect: null, stats: null, motion: null });
-    }
-    setRun({ seed: fixedSeed ?? randomSeed(), url: `${window.location.origin}/q/${token}` });
-  }, [fixedSeed, token]);
-
-  const seed = run?.seed;
-  useEffect(() => {
-    if (seed === undefined) return;
     const controller = new AbortController();
     const { signal } = controller;
     setErrorCode(null);
 
-    void (async () => {
-      let table: TableData;
-      try {
-        table = await fetchTable(token, signal);
-      } catch (error) {
+    fetchTable(token, signal).then(
+      (data) => {
+        if (signal.aborted) return;
+        const { slug } = data.context.restaurant;
+        // A fixed seed must replay the same dish, so it ignores what was shown last.
+        const previous = seed === undefined ? lastDish.get(slug) : null;
+        const dish = selectDish(data.menu, previous, createRandom((seed ?? randomSeed()) ^ 0x5eed));
+        if (dish) lastDish.set(slug, dish.id);
+        setTable({ data, dish });
+      },
+      (error: unknown) => {
         if (!signal.aborted) setErrorCode(error instanceof ApiError ? error.code : 'UNKNOWN');
-        return;
-      }
-      if (signal.aborted) return;
-      setData(table);
-
-      const { slug } = table.context.restaurant;
-      const previous = fixedSeed === undefined ? lastDish.get(slug) : null;
-      const item = selectDish(table.menu, previous, createRandom(seed ^ 0x5eed));
-      let next: Featured | null = null;
-      if (item?.imageUrl) {
-        next = await loadDish(item.imageUrl).then((asset) => ({ item, asset }), () => null);
-      }
-      // No usable photo: the cubes form the QrioDine mark instead.
-      next ??= await loadDish(LOGO_MARK_SRC).then((asset) => ({ item: null, asset }), () => null);
-      if (signal.aborted) return;
-      if (next?.item) lastDish.set(slug, next.item.id);
-      setFeatured(next);
-    })();
-
+      },
+    );
     return () => controller.abort();
-  }, [token, seed, fixedSeed, attempt]);
-
-  const finish = useCallback((next: RevealResult) => setResult((current) => current ?? next), []);
+  }, [token, seed, attempt]);
 
   if (errorCode) {
     const copy = ERRORS[errorCode] ?? UNKNOWN_ERROR;
@@ -125,41 +92,16 @@ export function GuestExperience({ token, seed: fixedSeed, family, debug }: Guest
     return <Notice {...copy} {...(FINAL_ERRORS.includes(errorCode) ? {} : { action: retry })} />;
   }
 
-  if (!result) {
-    return run ? (
-      <RevealStage
-        url={run.url}
-        seed={run.seed}
-        family={family}
-        debug={debug}
-        dish={featured?.asset ?? null}
-        restaurantName={data?.context.restaurant.name ?? null}
-        dishName={featured?.item?.name ?? null}
-        onFinish={finish}
-      />
-    ) : null;
-  }
-
-  if (!data) {
-    return (
-      <p role="status" className="grid min-h-dvh place-items-center text-[var(--color-soft-gray)]">
-        Opening the menu…
-      </p>
-    );
-  }
-
   return (
-    <>
-      <MenuView
-        data={data}
-        featured={featured?.item ? { item: featured.item, asset: featured.asset } : null}
-        dishFrom={result.dishRect}
-      />
-      {debug && (
-        <pre className="fixed inset-x-0 bottom-0 z-30 overflow-x-auto bg-black/90 p-3 text-xs">
-          {JSON.stringify({ seed: run?.seed, ...result, dishRect: undefined, mask: featured?.asset.silhouette.source })}
-        </pre>
-      )}
-    </>
+    <OpeningExperience
+      restaurant={table?.data.context.restaurant ?? null}
+      tableName={table?.data.context.table.name ?? null}
+      menu={table?.data.menu ?? null}
+      dish={table ? table.dish : undefined}
+      seed={seed}
+      family={family}
+      debug={debug}
+      footer="Ready to order? Please tell a member of staff."
+    />
   );
 }

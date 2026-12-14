@@ -1,6 +1,6 @@
 # Opening animation: handoff
 
-For the session that owns the customer app. **The feature is built and tested in isolation. It is not integrated:** `/q/<token>` still plays Animation V1. No backend, schema, config or existing app file was changed. Design intent is in [qrio-animation-spec.md](qrio-animation-spec.md); a machine-readable summary is in [qrio-animation-integration.json](qrio-animation-integration.json).
+For the session that owns the customer app. **The feature is integrated:** `/q/<token>` plays it, through `components/GuestExperience.tsx`. V1's files are unused but still present. No backend, schema or config was changed. Design intent is in [qrio-animation-spec.md](qrio-animation-spec.md); a machine-readable summary is in [qrio-animation-integration.json](qrio-animation-integration.json).
 
 ## 1. Summary
 
@@ -13,6 +13,8 @@ A three-act opening that replaces V1's QR-to-dish reveal and its menu:
 ![Act 1, from the production build](assets/opening-act-1.jpg)
 
 ## 2. Integrate it
+
+Steps 1 to 5 and 7 were done on 14 December 2026. Step 6 (deleting V1) and the phone test in step 8 remain.
 
 In `apps/customer/components/GuestExperience.tsx`:
 
@@ -147,7 +149,7 @@ It uses plain Three.js, as V1 does. React Three Fiber and GSAP would add downloa
 
 ## 8. Files
 
-All new, under `apps/customer/`. No existing file was modified.
+All new, under `apps/customer/`. The only existing app file changed is `components/GuestExperience.tsx`.
 
 | File | Purpose |
 |---|---|
@@ -225,10 +227,11 @@ Do not run `dev` or `build` in `apps/customer` while a production server is serv
 ## 15. Integration checklist
 
 - [ ] Test the preview page on an iPhone and a mid-range Android
-- [ ] Swap `GuestExperience` over (section 2, steps 1 to 5)
+- [x] Swap `GuestExperience` over (section 2, steps 1 to 5)
+- [x] Check: unknown QR
 - [ ] Check: revoked QR, no connection, restaurant with no photos
 - [ ] Delete the unused V1 files
-- [ ] Update `docs/QR-EXPERIENCE.md`
-- [ ] Typecheck, lint, test, build
+- [x] Update `docs/QR-EXPERIENCE.md`
+- [x] Typecheck, lint, test, build
 - [ ] Remove `app/preview/` once it is no longer useful
 - [ ] Scan a real table QR
