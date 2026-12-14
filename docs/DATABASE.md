@@ -317,7 +317,7 @@ QR code records. One active QR per table at any time.
 | `id` | UUID | PK | |
 | `restaurant_id` | UUID | FK restaurants, NOT NULL | Denormalized for faster validation |
 | `table_id` | UUID | FK tables, NOT NULL | |
-| `token` | VARCHAR(100) | UNIQUE, NOT NULL | Cryptographically random (uuid v4 or 32-byte hex) |
+| `token` | VARCHAR(100) | UNIQUE, NOT NULL | 24 random bytes, base64url |
 | `qr_image_url` | TEXT | NULLABLE | R2/S3 URL of rendered QR image |
 | `is_active` | BOOLEAN | NOT NULL DEFAULT true | Inactive = scanning returns "QR invalid" |
 | `generated_at` | TIMESTAMPTZ | NOT NULL DEFAULT now() | |
@@ -325,7 +325,7 @@ QR code records. One active QR per table at any time.
 | `created_at` | TIMESTAMPTZ | NOT NULL DEFAULT now() | |
 | `updated_at` | TIMESTAMPTZ | NOT NULL DEFAULT now() | |
 
-**Indexes:** `idx_qr_codes_token` (UNIQUE), `idx_qr_codes_table_id`, `idx_qr_codes_restaurant_id`
+**Indexes:** `idx_qr_codes_token` (UNIQUE), `idx_qr_codes_table_id`, `idx_qr_codes_restaurant_id`, plus a partial unique index allowing one active QR per table
 
 ---
 
@@ -359,7 +359,8 @@ QR code records. One active QR per table at any time.
 | `description` | TEXT | NULLABLE | |
 | `base_price` | DECIMAL(10,2) | NOT NULL CHECK (>= 0) | Current selling price |
 | `image_url` | TEXT | NULLABLE | |
-| `dietary_type` | ENUM | NOT NULL DEFAULT 'veg' | `veg`, `non_veg`, `vegan`, `egg` |
+| `dietary_type` | ENUM | NULLABLE | `veg`, `non_veg`, `vegan`, `egg`; null = not stated by the restaurant |
+| `featured_weight` | INT | NOT NULL DEFAULT 1 CHECK (0–100) | How often the dish appears in the QR animation; 0 = never |
 | `dietary_tags` | TEXT[] | NOT NULL DEFAULT '{}' | e.g. `['gluten_free', 'spicy']` |
 | `is_available` | BOOLEAN | NOT NULL DEFAULT true | Can be toggled by staff instantly |
 | `is_featured` | BOOLEAN | NOT NULL DEFAULT false | |

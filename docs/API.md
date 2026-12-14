@@ -417,42 +417,37 @@ Response:
 
 ### 6.16 Public Endpoints (No Authentication)
 
+Built: `GET /public/qr/:token` and `GET /public/qr/:token/menu`. The other routes in this section are planned.
+
 **QR Validation**
 ```
 GET    /public/qr/:token
 ```
-Response:
-```json
-{
-  "restaurant": {
-    "id": "uuid",
-    "name": "Trupti Restaurant",
-    "logoUrl": "...",
-    "primaryColor": "#FF6B35",
-    "description": "..."
-  },
-  "table": {
-    "id": "uuid",
-    "name": "Table 5"
-  }
-}
-```
-
-Errors:
-- 404 `QR_INVALID` — token not found
-- 410 `QR_REVOKED` — token revoked
-- 503 `RESTAURANT_INACTIVE` — restaurant subscription expired
-- 404 `TABLE_INACTIVE` — table deactivated
+Returns the restaurant and table to display. Internal IDs are not returned.
 
 **Public Menu**
 ```
-GET    /public/restaurants/:restaurantId/menu
+GET    /public/qr/:token/menu
 ```
-Response: Full menu with categories, items (only available items by default), variants, addons.
+Returns the restaurant's categories and dishes. The token decides the restaurant, so no restaurant ID is accepted (see MULTI-TENANCY.md §3.2). `dietaryType` is `null` when the restaurant has not stated it.
 
-Query params:
-- `?showUnavailable=true` — show unavailable items with label
-- `?categoryId=uuid` — filter to one category
+Errors for both:
+- 404 `QR_INVALID` — token not found
+- 410 `QR_REVOKED` — token revoked
+- 404 `TABLE_INACTIVE` — table deactivated
+- 503 `RESTAURANT_INACTIVE` — restaurant not active
+
+**Table QR management (signed in)**
+
+| Route | Who |
+|---|---|
+| `GET /restaurants/me/tables` | owner, staff |
+| `GET /restaurants/me/tables/:tableId/qr` | owner, staff |
+| `GET /restaurants/me/tables/:tableId/qr-download?format=png\|svg` | owner, staff |
+| `POST /restaurants/me/tables/:tableId/regenerate-qr` | owner |
+| `POST /restaurants/me/tables/:tableId/revoke-qr` | owner |
+
+Regenerating or revoking stops the printed QR from working.
 
 **Validate Cart (pre-order check)**
 ```
@@ -653,11 +648,11 @@ GET    /admin/audit-logs/:restaurantId
 | POST /auth/forgot-password | 3 requests / 1 hour / IP |
 | POST /public/orders | 10 requests / 1 min / IP |
 | GET /public/qr/:token | 60 requests / 1 min / IP |
-| GET /public/menu | 120 requests / 1 min / IP |
+| GET /public/qr/:token/menu | 120 requests / 1 min / IP |
 | Authenticated restaurant routes | 300 requests / 1 min / user |
 | Admin routes | 60 requests / 1 min / user |
 
-Rate limiting implemented with `nestjs-throttler` backed by Redis.
+The public QR limits use Redis, falling back to per-process memory when Redis is unavailable (`src/common/rate-limit`).
 
 ---
 

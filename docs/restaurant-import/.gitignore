@@ -1,0 +1,5 @@
+# Real restaurant data and photos stay out of the repository.
+first-restaurant/*
+!first-restaurant/images/
+first-restaurant/images/*
+!first-restaurant/images/.gitkeep
