@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Values from docs/BRAND_GUIDE.md, shared with the admin and restaurant apps. */
+:root {
+  --color-midnight-navy: #081620;
+  --color-deep-navy: #0d2533;
+  --color-qrio-teal: #00c2b8;
+  --color-aqua-teal: #49e0d2;
+  --color-warm-gold: #d4af37;
+  --color-champagne: #e7c873;
+  --color-white: #f8fafa;
+  --color-soft-gray: #b8c8cc;
+  --color-medium-gray: #8aa0a8;
+  --font-heading: var(--font-poppins), sans-serif;
+  --font-body: var(--font-inter), sans-serif;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body {
+  background: var(--color-midnight-navy);
+  color: var(--color-white);
+  font-family: var(--font-body);
+}
+
+.font-heading {
+  font-family: var(--font-heading);
+}
+
+.rise {
+  animation: rise 0.6s var(--ease-out-expo) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
+  }
+}
