@@ -1,20 +1,73 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
+  /* Brand Guide — exact values */
   --color-midnight-navy: #081620;
-  --color-deep-navy: #0d2533;
-  --color-qrio-teal: #00c2b8;
-  --color-white: #f8fafa;
-  --color-soft-gray: #d8e0e3;
-  --color-medium-gray: #9aa8af;
-  --font-heading: 'Poppins', system-ui, sans-serif;
-  --font-body: 'Inter', system-ui, sans-serif;
+  --color-deep-navy: #0D2533;
+  --color-qrio-teal: #00C2B8;
+  --color-aqua-teal: #49E0D2;
+  --color-deep-teal: #008F8A;
+  --color-warm-gold: #D4AF37;
+  --color-champagne: #E7C873;
+  --color-white: #F8FAFA;
+  --color-soft-gray: #b8c8cc;
+  --color-medium-gray: #8aa0a8;
+  --color-dark-gray: #0D2533;
+  --color-success: #38C98A;
+  --color-warning: #F2B84B;
+  --color-error: #F16B6B;
+  /* RGB channels for rgba() composition */
+  --color-qrio-teal-rgb: 0, 194, 184;
+  --color-aqua-teal-rgb: 73, 224, 210;
+  --color-warm-gold-rgb: 212, 175, 55;
+  --gradient-qrio: linear-gradient(135deg, #006D73, #00C2B8, #49E0D2);
+  --gradient-hero-dark: linear-gradient(180deg, #030B10, #081620, #0D2533);
+  --gradient-gold: linear-gradient(135deg, #A87916, #D4AF37, #E7C873);
+  --header-height: 4.5rem;
+  --font-heading: 'Poppins', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   background: var(--color-midnight-navy);
   color: var(--color-white);
   font-family: var(--font-body);
+}
+
+.font-heading {
+  font-family: var(--font-heading);
+}
+
+.text-gradient-qrio {
+  background: var(--gradient-qrio);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.text-shimmer-gold {
+  background: linear-gradient(
+    90deg,
+    var(--color-warm-gold) 0%,
+    var(--color-champagne) 40%,
+    var(--color-warm-gold) 80%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: text-shimmer 4s linear infinite;
+}
+
+@keyframes text-shimmer {
+  to { background-position: 200% center; }
 }
