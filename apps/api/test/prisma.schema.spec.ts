@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 
 const SCHEMA_PATH = join(__dirname, '..', 'prisma', 'schema.prisma');
 
@@ -44,7 +44,7 @@ const EXPECTED_TABLES = [
 describe('DB-001 Prisma schema', () => {
   it('passes prisma validate', () => {
     expect(() => {
-      execSync('npx prisma validate', {
+      execFileSync(process.execPath, [require.resolve('prisma/build/index.js'), 'validate'], {
         cwd: join(__dirname, '..'),
         stdio: 'pipe',
       });

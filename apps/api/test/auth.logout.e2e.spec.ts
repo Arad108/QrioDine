@@ -52,7 +52,7 @@ describe('POST /api/v1/auth/logout (AUTH-004 integration)', () => {
 
   const devPassword = process.env.SEED_DEV_OWNER_PASSWORD ?? 'DevOnly_ChangeMe_2026!';
   const ownerEmail = 'owner@spice-garden-dev.dinely.local';
-  const superAdminEmail = process.env.SEED_SUPER_ADMIN_EMAIL ?? 'admin@dinely.dev';
+  const superAdminEmail = process.env.SEED_SUPER_ADMIN_EMAIL ?? 'admin@qriodine.dev';
   const superAdminPassword =
     process.env.SEED_SUPER_ADMIN_PASSWORD ?? 'DevOnly_ChangeMe_2026!';
 

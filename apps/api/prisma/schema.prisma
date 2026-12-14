@@ -436,11 +436,14 @@ model MenuItem {
   description            String?     @db.Text
   basePrice              Decimal     @map("base_price") @db.Decimal(10, 2)
   imageUrl               String?     @map("image_url") @db.Text
-  dietaryType            DietaryType @default(veg) @map("dietary_type")
+  /// Null = the restaurant has not told us. Never default this: a wrong "veg" mark is harmful.
+  dietaryType            DietaryType? @map("dietary_type")
   dietaryTags            String[]    @default([]) @map("dietary_tags")
   isAvailable            Boolean     @default(true) @map("is_available")
   isFeatured             Boolean     @default(false) @map("is_featured")
   isSpecial              Boolean     @default(false) @map("is_special")
+  /// Relative odds of being the dish revealed by the QR animation (0 = never).
+  featuredWeight         Int         @default(1) @map("featured_weight")
   preparationTimeMinutes Int?        @map("preparation_time_minutes")
   sortOrder              Int         @default(0) @map("sort_order")
   isActive               Boolean     @default(true) @map("is_active")

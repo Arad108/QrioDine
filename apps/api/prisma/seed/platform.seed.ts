@@ -22,7 +22,8 @@ export async function seedPlatform(
   const passwordHash = await bcrypt.hash(config.superAdminPassword, BCRYPT_ROUNDS);
 
   await prisma.user.upsert({
-    where: { email: config.superAdminEmail.toLowerCase() },
+    // Keyed by seed id so changing SEED_SUPER_ADMIN_EMAIL renames the account.
+    where: { id: SEED_IDS.superAdmin },
     create: {
       id: SEED_IDS.superAdmin,
       email: config.superAdminEmail.toLowerCase(),
@@ -34,6 +35,7 @@ export async function seedPlatform(
       emailVerifiedAt: new Date(),
     },
     update: {
+      email: config.superAdminEmail.toLowerCase(),
       passwordHash,
       role: UserRole.SUPER_ADMIN,
       isActive: true,

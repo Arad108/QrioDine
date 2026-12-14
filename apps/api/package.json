@@ -17,7 +17,8 @@
     "prisma:migrate:deploy": "prisma migrate deploy",
     "db:start": "node scripts/start-dinely-postgres.mjs",
     "db:seed": "prisma db seed",
-    "db:verify-seed": "node scripts/verify-seed.mjs"
+    "db:verify-seed": "node scripts/verify-seed.mjs",
+    "import:restaurant": "node --env-file=.env --import tsx prisma/import.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^9.4.0",
@@ -37,6 +38,7 @@
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
     "pino-http": "^10.3.0",
+    "qrcode": "^1.5.4",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "tsx": "^4.23.12"
@@ -49,6 +51,7 @@
     "@types/bcrypt": "^6.0.0",
     "@types/node": "^22.10.2",
     "@types/passport-jwt": "^4.0.1",
+    "@types/qrcode": "^1.5.6",
     "embedded-postgres": "18.4.0-beta.17",
     "pino-pretty": "^13.0.0",
     "prisma": "^6.1.0",

@@ -3,7 +3,7 @@
  * Data directory: apps/api/.dinely-postgres-data (gitignored, never touches Profytron).
  */
 import EmbeddedPostgres from 'embedded-postgres';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -27,9 +27,11 @@ async function main() {
     persistent: true,
   });
 
-  await pg.initialise();
+  // initdb refuses a populated directory, so only bootstrap a brand-new cluster.
+  const isNewCluster = !existsSync(join(dataDir, 'PG_VERSION'));
+  if (isNewCluster) await pg.initialise();
   await pg.start();
-  await pg.createDatabase(DATABASE);
+  if (isNewCluster) await pg.createDatabase(DATABASE);
 
   console.log(
     `DineLy PostgreSQL ready: postgresql://${USER}:${PASSWORD}@localhost:${PORT}/${DATABASE}`,

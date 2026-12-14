@@ -45,3 +45,6 @@ apps/website/data/
 # Misc
 *.tsbuildinfo
 .vercel
+
+# Imported restaurant photos (belong in object storage, not git)
+apps/customer/public/media/

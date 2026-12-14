@@ -22,6 +22,9 @@ import {
 
 const BCRYPT_ROUNDS = 10;
 
+/** Development-only asset used to exercise the QR reveal; not a real restaurant's photo. */
+const DEV_DISH_IMAGE = '/dev-assets/butter-chicken.webp';
+
 async function upsertOwnerAndStaff(
   prisma: PrismaClient,
   params: {
@@ -281,9 +284,10 @@ async function seedSpiceGarden(
       dietaryType: DietaryType.non_veg,
       isAvailable: true,
       isFeatured: true,
+      imageUrl: DEV_DISH_IMAGE,
       sortOrder: 1,
     },
-    update: { isAvailable: true, deletedAt: null },
+    update: { isAvailable: true, deletedAt: null, imageUrl: DEV_DISH_IMAGE },
   });
 
   await prisma.menuItem.upsert({

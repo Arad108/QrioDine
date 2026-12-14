@@ -116,7 +116,7 @@ describe('RolesGuard and TenantGuard (AUTH-005 integration)', () => {
   const spiceOwnerEmail = 'owner@spice-garden-dev.dinely.local';
   const spiceStaffEmail = 'staff@spice-garden-dev.dinely.local';
   const coastalOwnerEmail = 'owner@coastal-cafe-dev.dinely.local';
-  const superAdminEmail = process.env.SEED_SUPER_ADMIN_EMAIL ?? 'admin@dinely.dev';
+  const superAdminEmail = process.env.SEED_SUPER_ADMIN_EMAIL ?? 'admin@qriodine.dev';
 
   beforeAll(async () => {
     process.env.NODE_ENV = 'test';

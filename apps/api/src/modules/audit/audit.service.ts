@@ -159,4 +159,17 @@ export class AuditService {
       userAgent: context.userAgent,
     });
   }
+
+  async logQrChange(
+    action: 'qr.regenerated' | 'qr.revoked',
+    context: { restaurantId: string; userId: string; tableId: string },
+  ): Promise<void> {
+    await this.auditRepository.createLog({
+      userId: context.userId,
+      restaurantId: context.restaurantId,
+      action,
+      entityType: 'table',
+      entityId: context.tableId,
+    });
+  }
 }

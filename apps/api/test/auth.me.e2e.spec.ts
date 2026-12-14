@@ -42,7 +42,7 @@ describe('GET /api/v1/auth/me', () => {
   const staffUserId = '10000000-0000-4000-8000-000000000012';
   const ownerEmail = 'owner@spice-garden-dev.dinely.local';
   const staffEmail = 'staff@spice-garden-dev.dinely.local';
-  const superAdminEmail = process.env.SEED_SUPER_ADMIN_EMAIL ?? 'admin@dinely.dev';
+  const superAdminEmail = process.env.SEED_SUPER_ADMIN_EMAIL ?? 'admin@qriodine.dev';
 
   beforeAll(async () => {
     process.env.NODE_ENV = 'test';

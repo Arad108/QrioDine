@@ -66,7 +66,7 @@ describe('JwtAuthGuard (AUTH-003 integration)', () => {
   const spiceGardenId = '10000000-0000-4000-8000-000000000001';
   const ownerUserId = '10000000-0000-4000-8000-000000000011';
   const ownerEmail = 'owner@spice-garden-dev.dinely.local';
-  const superAdminEmail = process.env.SEED_SUPER_ADMIN_EMAIL ?? 'admin@dinely.dev';
+  const superAdminEmail = process.env.SEED_SUPER_ADMIN_EMAIL ?? 'admin@qriodine.dev';
 
   beforeAll(async () => {
     process.env.NODE_ENV = 'test';
