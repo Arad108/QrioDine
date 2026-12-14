@@ -1,0 +1,47 @@
+{
+  "feature": "customer-opening",
+  "status": "built-not-integrated",
+  "branch": "feat/qr-experience",
+  "app": "apps/customer",
+  "entryPoint": {
+    "module": "@/components/opening",
+    "component": "OpeningExperience",
+    "client": true
+  },
+  "otherExports": ["OpeningStage", "MenuReveal", "useDish"],
+  "types": "apps/customer/components/opening/types.ts",
+  "requiredProps": {
+    "restaurant": "OpeningRestaurant | null (null while loading)",
+    "menu": "OpeningMenu | null (null while loading)",
+    "dish": "OpeningItem | null | undefined (undefined while undecided, null for none)"
+  },
+  "optionalProps": ["tableName", "cart", "footer", "seed", "family", "debug", "onFinish"],
+  "outcomes": ["completed", "skipped", "reduced-motion", "no-dish", "unavailable"],
+  "motionFamilies": ["vortex", "wave", "burst", "orbit", "magnetic", "fold"],
+  "menuUsableAtSeconds": 5.45,
+  "assets": {
+    "runtime": ["apps/customer/public/opening/logo.webp"],
+    "source": ["apps/customer/scripts/opening-logo.svg"],
+    "build": "cd apps/customer && node scripts/build-opening-logo.mjs"
+  },
+  "dependenciesAdded": [],
+  "reusedFromV1": [
+    "lib/reveal/dish.ts",
+    "lib/reveal/silhouette.ts",
+    "lib/reveal/families.ts",
+    "lib/reveal/random.ts"
+  ],
+  "replacesAfterIntegration": [
+    "components/RevealStage.tsx",
+    "components/MenuView.tsx",
+    "lib/reveal/engine.ts",
+    "lib/reveal/shaders.ts",
+    "lib/reveal/timeline.ts",
+    "lib/reveal/qr-layout.ts",
+    "lib/reveal/quality.ts"
+  ],
+  "previewRoute": "/preview/opening/<table token>",
+  "previewInProduction": "only with OPENING_PREVIEW=1",
+  "backendChanges": false,
+  "outstanding": ["physical phone test", "integration into GuestExperience", "real cart behind onChange"]
+}
