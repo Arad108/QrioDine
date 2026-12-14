@@ -82,11 +82,13 @@ export function PortalApp({
             onSubmit={onSubmit}
             className="rounded-2xl border border-[var(--color-soft-gray)]/15 bg-[var(--color-deep-navy)] p-6"
           >
-            <div className="mb-4 rounded-lg border border-[var(--color-qrio-teal)]/20 bg-[#081620] p-3 text-xs text-[var(--color-soft-gray)]">
-              <p className="font-medium text-[var(--color-white)]">Demo credentials</p>
-              <p className="mt-1 font-mono">{portalConfig.defaultEmail}</p>
-              <p className="font-mono text-[var(--color-qrio-teal)]">{portalConfig.defaultPassword}</p>
-            </div>
+            {portalConfig.defaultPassword && (
+              <div className="mb-4 rounded-lg border border-[var(--color-qrio-teal)]/20 bg-[#081620] p-3 text-xs text-[var(--color-soft-gray)]">
+                <p className="font-medium text-[var(--color-white)]">Demo credentials</p>
+                <p className="mt-1 font-mono">{portalConfig.defaultEmail}</p>
+                <p className="font-mono text-[var(--color-qrio-teal)]">{portalConfig.defaultPassword}</p>
+              </div>
+            )}
 
             <Input
               name="email"
