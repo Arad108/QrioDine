@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { ApiError, fetchTable, type MenuItem, type TableData } from '@/lib/api';
+import { useCallback, useEffect, useState } from 'react';
+import { ApiError, fetchMenu, fetchTable, type MenuItem, type TableData } from '@/lib/api';
 import type { Family } from '@/lib/reveal/families';
 import { createRandom, randomSeed } from '@/lib/reveal/random';
 import { selectDish } from '@/lib/select-dish';
 import { Notice } from './Notice';
 import { OpeningExperience } from './opening';
+import { useOrdering } from './order/useOrdering';
 
 const ERRORS: Record<string, { title: string; message: string }> = {
   QR_INVALID: {
@@ -63,6 +64,16 @@ export function GuestExperience({ token, seed, family, debug }: GuestExperienceP
   const [attempt, setAttempt] = useState(0);
   const [table, setTable] = useState<{ data: TableData; dish: MenuItem | null } | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  // Only the menu is replaced: the opening needs its dish to stay the same object.
+  const reloadMenu = useCallback(() => {
+    fetchMenu(token).then(
+      (menu) => setTable((old) => old && { ...old, data: { ...old.data, menu } }),
+      () => undefined, // the guest still sees the last menu, and the server checks every order
+    );
+  }, [token]);
+  const { cart, layer } = useOrdering(token, table?.data ?? null, reloadMenu);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -93,15 +104,23 @@ export function GuestExperience({ token, seed, family, debug }: GuestExperienceP
   }
 
   return (
-    <OpeningExperience
-      restaurant={table?.data.context.restaurant ?? null}
-      tableName={table?.data.context.table.name ?? null}
-      menu={table?.data.menu ?? null}
-      dish={table ? table.dish : undefined}
-      seed={seed}
-      family={family}
-      debug={debug}
-      footer="Ready to order? Please tell a member of staff."
-    />
+    <>
+      <OpeningExperience
+        restaurant={table?.data.context.restaurant ?? null}
+        tableName={table?.data.context.table.name ?? null}
+        menu={table?.data.menu ?? null}
+        dish={table ? table.dish : undefined}
+        cart={cart}
+        seed={seed}
+        family={family}
+        debug={debug}
+        onFinish={() => setIsMenuOpen(true)}
+        // Leaves room to scroll the last dish above the order bars.
+        footer={
+          cart ? <div className="h-28" /> : 'Ready to order? Please tell a member of staff.'
+        }
+      />
+      {isMenuOpen && layer}
+    </>
   );
 }

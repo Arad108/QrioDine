@@ -39,8 +39,24 @@ body {
   }
 }
 
+.sheet {
+  animation: sheet 0.35s var(--ease-out-expo);
+}
+
+@keyframes sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* The page behind an open sheet must not scroll. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .rise {
+  .rise,
+  .sheet {
     animation: none;
   }
 }

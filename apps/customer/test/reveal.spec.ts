@@ -99,7 +99,7 @@ describe('silhouette', () => {
 describe('dish selection', () => {
   const item = (id: string, over: Partial<MenuItem> = {}): MenuItem => ({
     id, name: id, description: null, price: '1.00', imageUrl: '/x.webp', dietaryType: null,
-    isAvailable: true, isSpecial: false, featuredWeight: 1, ...over,
+    isAvailable: true, isSpecial: false, featuredWeight: 1, variantGroups: [], addonGroups: [], ...over,
   });
   const menu = (...items: MenuItem[]): Menu => ({
     currency: 'INR',
