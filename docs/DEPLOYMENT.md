@@ -17,7 +17,7 @@ Phones only talk to the three apps. Each app passes `/api/v1` on to the API, so 
 
 ## Steps
 
-The quick way for steps 1 and 2: on Render choose **New > Blueprint** and pick this repository. [`render.yaml`](../render.yaml) makes the API, database and Redis, and generates the two secrets. It has not been run yet.
+The quick way for steps 1 and 2: on Render choose **New > Blueprint** and pick this repository. [`render.yaml`](../render.yaml) makes the API, database and Redis, and generates the two secrets. It starts on the free plans: the server sleeps when quiet and the database expires after 30 days, so change the two marked plans before the first real restaurant.
 
 1. **Database and Redis.** Create both and copy their connection addresses. If the host offers a "pooled" and a "direct" PostgreSQL address, use the direct one, because migrations need it.
 2. **API.** Deploy `apps/api/Dockerfile` with the settings below. It updates the database and then starts. Health check: `/health/ready`.
@@ -26,6 +26,7 @@ The quick way for steps 1 and 2: on Render choose **New > Blueprint** and pick t
    ```bash
    node --import tsx prisma/create-admin.ts you@example.com
    ```
+   No terminal on your plan? Set `FIRST_ADMIN_EMAIL` on the API instead. It makes the first admin at the next start and writes the password to the log once. Sign in, change the password, then remove the setting.
 5. **Plan.** Sign in to the admin app and add at least one plan.
 6. **Restaurants.** Add one in the admin app, or import a prepared folder (below).
 7. **QR codes.** In the restaurant's dashboard open Tables & QR and print them. Codes made on a developer's computer do not work: they contain `localhost`.

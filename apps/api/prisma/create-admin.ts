@@ -10,11 +10,16 @@ import { generateTemporaryPassword } from '../src/common/utils/password.util';
 import { hashPassword } from '../src/common/utils/hash.util';
 
 async function main(): Promise<void> {
-  const email = process.argv.slice(2).find((arg) => arg !== '--')?.trim().toLowerCase();
+  const args = process.argv.slice(2);
+  const email = args.find((arg) => !arg.startsWith('--'))?.trim().toLowerCase();
   if (!email || !isEmail(email)) throw new Error('Usage: admin:create <email>');
 
   const prisma = new PrismaClient();
   try {
+    // For use at every server start: never touches a platform that already has an admin.
+    if (args.includes('--if-none')) {
+      if (await prisma.user.findFirst({ where: { role: UserRole.SUPER_ADMIN } })) return;
+    }
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing && existing.role !== UserRole.SUPER_ADMIN) {
       throw new Error(`${email} already signs in to a restaurant. Use another address.`);

@@ -1,9 +1,11 @@
 # The server side of QrioDine in one step: on render.com choose New > Blueprint and pick this
 # repository. Docs: docs/DEPLOYMENT.md. The three apps run on Vercel.
+#
+# Free plans, for testing only. BEFORE THE FIRST REAL RESTAURANT change the two plans marked below.
 databases:
   - name: qriodine-db
     region: singapore
-    plan: basic-256mb # the free one is deleted after 30 days and has no backups
+    plan: free # expires after 30 days, no backups. For real use: basic-256mb
     postgresMajorVersion: '16'
     databaseName: qriodine
     ipAllowList: [] # reachable only from the services below
@@ -19,7 +21,7 @@ services:
     name: qriodine-api
     runtime: docker
     region: singapore
-    plan: starter # the free one sleeps, and a guest would wait about a minute
+    plan: free # sleeps when quiet, then a guest waits about a minute. For real use: starter
     dockerfilePath: ./apps/api/Dockerfile
     dockerContext: .
     healthCheckPath: /health/ready
