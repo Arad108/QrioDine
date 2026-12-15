@@ -7,7 +7,7 @@ State of December 2026. The older design documents (API, DATABASE, ORDER-SYSTEM,
 | App | Who uses it | What it does |
 |---|---|---|
 | `apps/customer` (3100) | Guests, by scanning a table | Opening, menu, choices and extras, offer codes, ordering, order progress, online payment, rating |
-| `apps/restaurant` (3101) | Owner and staff | Live orders, kitchen, history, tables and QR printing, menu and photos, offers, guests and points, reports, feedback, staff, settings |
+| `apps/restaurant` (3101) | Owner and staff | Live orders, taking orders at the table, kitchen, history, tables and QR printing, menu and photos, offers, guests and points, reports, feedback, staff, settings |
 | `apps/admin` (3102) | You, the platform | Restaurants, owners, plans, subscriptions, access keys, activity |
 | `apps/api` (3103) | The other three | All rules and data |
 
@@ -18,6 +18,7 @@ Screens shared by the two dashboards (sign-in, forms, tables, dialogs) are in `p
 | | Staff | Owner | Platform admin |
 |---|---|---|---|
 | See and move orders, take payment, use a guest's reward | ✓ | ✓ | ✓ |
+| Take an order for a table | ✓ | ✓ | ✓ |
 | Mark a dish sold out, see tables and QR codes | ✓ | ✓ | ✓ |
 | Reject a new order | ✓ | ✓ | ✓ |
 | Cancel an accepted order, refund | | ✓ | ✓ |
@@ -30,6 +31,7 @@ The API enforces this: `RestaurantAccess()` allows staff, `OwnerAccess()` makes 
 
 `NEW → ACCEPTED → PREPARING → READY → SERVED`, or `REJECTED` / `CANCELLED` with a reason the guest sees.
 
+- Staff can order for a guest who cannot or does not want to scan: **Take order** in the dashboard. It uses the same menu, prices and offers, goes straight to the kitchen as `ACCEPTED`, and shows who took it. It works for tables without a QR code and when guest ordering is off, and never insists on a phone number. Guests and staff both go through `OrderPlacementService`.
 - The browser sends dishes, choices and quantities, never prices. `PricingService` works out every amount from the database.
 - The guest sends the total they agreed to. If it has changed, the order is refused and they see the new total first.
 - Each order carries a key made by the phone. If the connection drops, sending it again returns the first order instead of making a second one.
@@ -61,7 +63,7 @@ All under `/api/v1`. Replies are `{ success, data }` or `{ success, error: { cod
 |---|---|
 | Guest | `public/qr/:token`, `…/menu`, `…/quote`, `…/orders`; `public/orders/:id`, `…/feedback`, `…/pay`, `…/pay/check`; `public/media/:id` |
 | Sign-in | `auth/login`, `refresh`, `logout`, `me`, `forgot-password`, `reset-password`, `change-password` |
-| Restaurant | `restaurants/me`, then `settings`, `tables`, `menu`, `media`, `orders`, `feedback`, `offers`, `loyalty`, `customers`, `reports`, `staff`, `subscription` |
+| Restaurant | `restaurants/me`, then `settings`, `tables` (with `tables/:id/quote` and `tables/:id/orders` for staff), `menu`, `media`, `orders`, `feedback`, `offers`, `loyalty`, `customers`, `reports`, `staff`, `subscription` |
 | Platform | `admin/overview`, `restaurants`, `plans`, `access-keys`, `activity` |
 
 Each module's `*.controller.ts` and `*.dto.ts` are the exact reference.

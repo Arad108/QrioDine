@@ -191,6 +191,9 @@ export function OrderDialog({
       {order.reason && <p className="mb-4 text-sm">Reason: {order.reason}</p>}
       <OrderLines order={order} />
       <OrderNote order={order} />
+      {order.takenBy && (
+        <p className="mt-4 text-sm text-[var(--color-soft-gray)]">Taken by {order.takenBy}</p>
+      )}
       {order.customer && (
         <p className="mt-4 text-sm text-[var(--color-soft-gray)]">
           Guest: {order.customer.name ?? 'No name'},{' '}
@@ -294,7 +297,7 @@ export function OrderDialog({
   );
 }
 
-const Amount = ({ label, value }: { label: string; value: string }) => (
+export const Amount = ({ label, value }: { label: string; value: string }) => (
   <div className="flex justify-between text-[var(--color-soft-gray)]">
     <dt>{label}</dt>
     <dd>{value}</dd>

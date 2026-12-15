@@ -20,8 +20,10 @@ import { RedeemDto } from '../loyalty/loyalty.dto';
 import { LoyaltyService } from '../loyalty/loyalty.service';
 import { PaymentsService } from '../payments/payments.service';
 import { OrderEventsService } from '../realtime/order-events.service';
+import { PlaceOrderDto, QuoteDto } from './cart.dto';
 import { MarkPaidDto, OrderHistoryDto, SetStatusDto } from './orders.dto';
 import { OrdersService } from './orders.service';
+import { StaffOrdersService } from './staff-orders.service';
 
 const PING_MS = 25_000;
 /** Shorter than a sign-in lasts, so a removed account cannot keep listening. */
@@ -32,6 +34,7 @@ const MAX_STREAM_MS = 10 * 60 * 1000;
 export class OrdersController {
   constructor(
     private readonly orders: OrdersService,
+    private readonly staffOrders: StaffOrdersService,
     private readonly payments: PaymentsService,
     private readonly loyalty: LoyaltyService,
     private readonly events: OrderEventsService,
@@ -62,6 +65,26 @@ export class OrdersController {
   @Get('orders/:orderId')
   get(@CurrentTenant() restaurantId: string, @Param('orderId', ParseUUIDPipe) orderId: string) {
     return this.orders.get(restaurantId, orderId);
+  }
+
+  @Post('tables/:tableId/quote')
+  @HttpCode(200)
+  quote(
+    @CurrentTenant() restaurantId: string,
+    @Param('tableId', ParseUUIDPipe) tableId: string,
+    @Body() dto: QuoteDto,
+  ) {
+    return this.staffOrders.quote(restaurantId, tableId, dto);
+  }
+
+  @Post('tables/:tableId/orders')
+  place(
+    @CurrentTenant() restaurantId: string,
+    @CurrentUser() user: JwtPayload,
+    @Param('tableId', ParseUUIDPipe) tableId: string,
+    @Body() dto: PlaceOrderDto,
+  ) {
+    return this.staffOrders.place(restaurantId, tableId, user.sub, dto);
   }
 
   @Patch('orders/:orderId/status')

@@ -135,6 +135,7 @@ function Dashboard({ onLeave, children }: { onLeave?: () => void; children: Reac
 
 const NAV: (NavItem & { ownerOnly?: boolean })[] = [
   { href: '/', label: 'Live orders' },
+  { href: '/take-order', label: 'Take order' },
   { href: '/kitchen', label: 'Kitchen' },
   { href: '/history', label: 'Order history' },
   { href: '/tables', label: 'Tables & QR' },

@@ -144,6 +144,69 @@ describe('Ordering, offers and payment (full API — QrioDine dev DB)', () => {
       await api.settings(a, { requirePhoneForOrder: false, autoAcceptOrders: false });
     });
 
+    it('lets staff order for a table, without a QR code or a phone number', async () => {
+      const dish = await api.dish(a);
+      const member = await api.call('POST', '/restaurants/me/staff', a.owner, {
+        email: `waiter-${randomUUID()}@test.qriodine.local`,
+        firstName: 'Asha',
+      });
+      expect(member.status, member.message).toBe(201);
+      const login = await api.call('POST', '/auth/login', null, {
+        email: member.data.email,
+        password: member.data.temporaryPassword,
+      });
+      const waiter = login.data.accessToken;
+      const table = `/restaurants/me/tables/${a.tableId}`;
+      // Guest rules do not apply to staff, and neither does a missing code.
+      await api.settings(a, { allowGuestOrdering: false, requirePhoneForOrder: true });
+      await api.call('POST', `${table}/revoke-qr`, a.owner);
+
+      const items = [line(dish.id, 2)];
+      const quote = await api.call('POST', `${table}/quote`, waiter, { items });
+      expect(quote.data.total, quote.message).toBe('200.00');
+      const body = { items, idempotencyKey: randomUUID(), expectedTotal: '200.00', note: 'No onion' };
+      const send = (auth: string | null, url = table) =>
+        api.call('POST', `${url}/orders`, auth, body);
+      const placed = await Promise.all([send(waiter), send(waiter), send(waiter)]);
+      expect(statuses(placed)).toEqual([201, 201, 201]);
+      expect(new Set(placed.map(({ data }) => data.id)).size).toBe(1);
+      expect(placed[0]?.data).toMatchObject({
+        status: 'ACCEPTED',
+        takenBy: 'Asha',
+        total: '200.00',
+        note: 'No onion',
+        customer: null,
+      });
+      const { data: live } = await api.call('GET', '/restaurants/me/orders/live', a.owner);
+      expect(live.map(({ id }: { id: string }) => id)).toContain(placed[0]?.data.id);
+
+      // The guest's view never names staff.
+      const seen = await api.call('GET', `/public/orders/${placed[0]?.data.id}`);
+      expect(seen.data).not.toHaveProperty('takenBy');
+
+      expect((await send(null)).status).toBe(401);
+      expect((await send(b.owner)).status).toBe(404); // another restaurant's table
+      const changed = { ...body, idempotencyKey: randomUUID(), expectedTotal: '1.00' };
+      expect((await api.call('POST', `${table}/orders`, waiter, changed)).code).toBe(
+        'ORDER_TOTAL_CHANGED',
+      );
+
+      await api.call('PATCH', table, a.owner, { isActive: false });
+      expect((await send(waiter)).status).toBe(404);
+      await api.call('PATCH', table, a.owner, { isActive: true });
+      const suspend = (status: string) =>
+        api.call('PATCH', `/admin/restaurants/${a.id}/subscription`, api.admin, { status });
+      await suspend('SUSPENDED');
+      expect((await api.call('POST', `${table}/quote`, waiter, { items })).code).toBe(
+        'RESTAURANT_INACTIVE',
+      );
+      await suspend('TRIAL');
+
+      await api.settings(a, { allowGuestOrdering: true, requirePhoneForOrder: false });
+      const renewed = await api.call('POST', `${table}/regenerate-qr`, a.owner);
+      a.token = renewed.data.qr.token;
+    });
+
     it('streams changes to the right restaurant only', async () => {
       const [dishA, dishB] = [await api.dish(a), await api.dish(b)];
       await api.app.listen(0, '127.0.0.1');

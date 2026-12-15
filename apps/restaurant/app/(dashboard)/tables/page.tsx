@@ -225,6 +225,11 @@ function TableDialog({
 
   return (
     <Modal title={table.tableName} onClose={onClose}>
+      {table.isActive && (
+        <Button asChild className="mb-6 w-full">
+          <Link href={`/take-order?table=${table.tableId}`}>Take order for this table</Link>
+        </Button>
+      )}
       {table.qr ? (
         <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
           <QrImage

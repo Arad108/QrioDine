@@ -1,14 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import type { MenuItem, OptionGroup } from '@/lib/api';
-import { type CartLine, formatPrice, isValidChoice, unitPaise } from '@/lib/cart';
+import {
+  type CartLine,
+  choiceGroups,
+  choiceHint,
+  formatPrice,
+  isValidChoice,
+  startingChoice,
+  toggleChoice,
+  unitPaise,
+} from '@qriodine/utils';
+import type { MenuItem } from '@/lib/api';
 import { BottomSheet, PRIMARY, Stepper } from './BottomSheet';
-
-const instruction = ({ minSelect, maxSelect }: OptionGroup) => {
-  if (minSelect === 0) return maxSelect === 1 ? 'Optional' : `Optional, up to ${maxSelect}`;
-  return minSelect === maxSelect ? `Choose ${minSelect}` : `Choose ${minSelect} to ${maxSelect}`;
-};
 
 /** Asks for size, extras and how many before a dish goes into the order. */
 export function OptionsSheet({
@@ -22,27 +26,10 @@ export function OptionsSheet({
   onAdd: (line: CartLine) => void;
   onClose: () => void;
 }) {
-  const groups = [...item.variantGroups, ...item.addonGroups];
-  // Where exactly one must be chosen, the first is ready; the guest can change it.
-  const [chosen, setChosen] = useState<string[]>(() =>
-    groups.flatMap(({ minSelect, maxSelect, options }) =>
-      minSelect === 1 && maxSelect === 1 && options[0] ? [options[0].id] : [],
-    ),
-  );
+  const groups = choiceGroups(item);
+  const [chosen, setChosen] = useState(() => startingChoice(item));
   const [quantity, setQuantity] = useState(1);
   const isReady = isValidChoice(item, chosen);
-
-  function toggle(group: OptionGroup, id: string) {
-    const ofGroup = group.options.map((option) => option.id);
-    if (chosen.includes(id)) {
-      const isOnlyOne = group.minSelect === 1 && group.maxSelect === 1;
-      if (!isOnlyOne) setChosen(chosen.filter((entry) => entry !== id));
-    } else if (group.maxSelect === 1) {
-      setChosen([...chosen.filter((entry) => !ofGroup.includes(entry)), id]);
-    } else if (chosen.filter((entry) => ofGroup.includes(entry)).length < group.maxSelect) {
-      setChosen([...chosen, id]);
-    }
-  }
 
   return (
     <BottomSheet
@@ -71,7 +58,7 @@ export function OptionsSheet({
           <fieldset key={group.id} className="mt-6">
             <legend className="flex w-full items-baseline justify-between gap-3">
               <span className="font-medium">{group.name}</span>
-              <span className="text-sm text-[var(--color-soft-gray)]">{instruction(group)}</span>
+              <span className="text-sm text-[var(--color-soft-gray)]">{choiceHint(group)}</span>
             </legend>
             <ul className="mt-2 divide-y divide-white/10">
               {group.options.map((option) => {
@@ -85,7 +72,7 @@ export function OptionsSheet({
                         type="checkbox"
                         checked={isChosen}
                         disabled={isFull}
-                        onChange={() => toggle(group, option.id)}
+                        onChange={() => setChosen(toggleChoice(chosen, group, option.id))}
                         className="h-5 w-5 accent-[var(--color-qrio-teal)]"
                       />
                       <span className="flex-1">{option.name}</span>

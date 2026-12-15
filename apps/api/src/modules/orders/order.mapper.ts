@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 export const ORDER_DETAILS = {
   table: { select: { id: true, name: true } },
   customer: { select: { id: true, name: true, phone: true } },
+  placedBy: { select: { firstName: true, lastName: true, email: true } },
   orderItems: {
     orderBy: [{ createdAt: 'asc' as const }, { id: 'asc' as const }],
     include: { variants: true, addons: true },
@@ -57,9 +58,14 @@ export function toRestaurantOrder(order: OrderWithDetails) {
     ...toOrderSummary(order),
     tableId: order.table.id,
     customer: order.customer,
+    /** The member of staff who took the order, or null when the guest ordered. */
+    takenBy: order.placedBy ? staffName(order.placedBy) : null,
     loyaltyPointsEarned: order.loyaltyPointsEarned,
     loyaltyPointsRedeemed: order.loyaltyPointsRedeemed,
   };
 }
+
+const staffName = ({ firstName, lastName, email }: NonNullable<OrderWithDetails['placedBy']>) =>
+  [firstName, lastName].filter(Boolean).join(' ') || email;
 
 export type RestaurantOrder = ReturnType<typeof toRestaurantOrder>;

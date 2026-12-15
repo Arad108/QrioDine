@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { ApiError, type GuestOrder, sendFeedback } from '@/lib/api';
-import { formatPrice } from '@/lib/cart';
+import { formatPrice } from '@qriodine/utils';
 import { payOnline } from '@/lib/razorpay';
 import { BottomSheet, FIELD, PRIMARY, Problem } from './BottomSheet';
 import { Row } from './CheckoutSheet';

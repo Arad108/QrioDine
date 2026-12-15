@@ -12,7 +12,7 @@ import {
   keepOrderable,
   quantitiesByItem,
   removeOne,
-} from '@/lib/cart';
+} from '@qriodine/utils';
 import { EMPTY_VISIT, type GuestVisit, loadVisit, saveVisit } from '@/lib/guest-storage';
 import { CheckoutSheet } from './CheckoutSheet';
 import { OptionsSheet } from './OptionsSheet';

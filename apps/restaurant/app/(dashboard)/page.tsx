@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Button } from '@qriodine/ui';
 import { Empty, formatMoney, Loaded, Notice, Page } from '@qriodine/ui/portal';
 import {
@@ -32,9 +33,14 @@ export default function LiveOrdersPage() {
     <Page
       title="Live orders"
       actions={
-        <Button variant="secondary" size="sm" onClick={sound.toggle} aria-pressed={sound.isOn}>
-          Sound {sound.isOn ? 'on' : 'off'}
-        </Button>
+        <>
+          <Button variant="secondary" size="sm" onClick={sound.toggle} aria-pressed={sound.isOn}>
+            Sound {sound.isOn ? 'on' : 'off'}
+          </Button>
+          <Button asChild size="sm">
+            <Link href="/take-order">Take order</Link>
+          </Button>
+        </>
       }
     >
       {orders && !connected && (
@@ -91,6 +97,9 @@ function OrderCard({ order, onOpen }: { order: Order; onOpen: () => void }) {
         <div className="min-w-0">
           <p className="truncate font-heading text-lg font-semibold">{order.tableName}</p>
           <p className="text-xs text-[var(--color-soft-gray)]">{order.orderNumber}</p>
+          {order.takenBy && (
+            <p className="truncate text-xs text-[var(--color-soft-gray)]">Taken by {order.takenBy}</p>
+          )}
         </div>
         <Waiting minutes={minutes} isLate={isCooking && minutes > promised} />
       </div>

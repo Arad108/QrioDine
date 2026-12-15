@@ -8,9 +8,11 @@ import { QrCodesModule } from '../qr-codes/qr-codes.module';
 import { RealtimeModule } from '../realtime/realtime.module';
 import { GuestOrdersController } from './guest-orders.controller';
 import { GuestOrdersService } from './guest-orders.service';
+import { OrderPlacementService } from './order-placement.service';
 import { OrdersController } from './orders.controller';
 import { OrdersService } from './orders.service';
 import { PricingService } from './pricing.service';
+import { StaffOrdersService } from './staff-orders.service';
 
 @Module({
   imports: [
@@ -23,6 +25,12 @@ import { PricingService } from './pricing.service';
     RealtimeModule,
   ],
   controllers: [OrdersController, GuestOrdersController],
-  providers: [OrdersService, GuestOrdersService, PricingService],
+  providers: [
+    OrdersService,
+    GuestOrdersService,
+    StaffOrdersService,
+    OrderPlacementService,
+    PricingService,
+  ],
 })
 export class OrdersModule {}

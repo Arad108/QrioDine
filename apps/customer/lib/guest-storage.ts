@@ -1,5 +1,5 @@
 import type { OrderRequest } from './api';
-import type { CartLine } from './cart';
+import type { CartLine } from '@qriodine/utils';
 
 /** A meal is over by then, and the next guest at this table starts fresh. */
 const KEEP_MS = 4 * 60 * 60 * 1000;

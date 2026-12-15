@@ -1,3 +1,5 @@
+import type { CartDish } from '@qriodine/utils';
+
 export type OrderStatus =
   | 'NEW'
   | 'ACCEPTED'
@@ -40,6 +42,8 @@ export interface Order {
   }[];
   feedback: { rating: number; comment: string | null } | null;
   customer: { id: string; name: string | null; phone: string } | null;
+  /** The member of staff who took the order, or null when the guest ordered. */
+  takenBy: string | null;
   loyaltyPointsEarned: number;
   loyaltyPointsRedeemed: number;
 }
@@ -135,6 +139,20 @@ export interface Category {
 export interface Menu {
   currency: string;
   categories: Category[];
+}
+
+/** A dish as the API sends it, where every choice has its id. */
+export type OrderDish = Dish & CartDish;
+export interface OrderMenu {
+  currency: string;
+  categories: (Omit<Category, 'items'> & { items: OrderDish[] })[];
+}
+
+export interface Quote {
+  subtotal: string;
+  discount: { name: string; code: string | null; amount: string } | null;
+  tax: string;
+  total: string;
 }
 
 export interface Offer {

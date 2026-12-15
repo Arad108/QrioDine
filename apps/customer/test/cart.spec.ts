@@ -9,7 +9,7 @@ import {
   quantitiesByItem,
   removeOne,
   setLineQuantity,
-} from '@/lib/cart';
+} from '@qriodine/utils';
 
 const dish = (id: string, changes: Partial<MenuItem> = {}): MenuItem => ({
   id,

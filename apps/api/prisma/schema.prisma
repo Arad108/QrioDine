@@ -154,6 +154,7 @@ model User {
   accessKeysCreated       AccessKey[]            @relation("AccessKeyCreatedBy")
   loyaltyAdjustments      LoyaltyTransaction[]   @relation("LoyaltyTransactionCreatedBy")
   auditLogs               AuditLog[]
+  ordersTaken             Order[]
 
   @@index([role], map: "idx_users_role")
   @@index([deletedAt], map: "idx_users_deleted_at")
@@ -555,7 +556,10 @@ model Order {
   id                      String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   restaurantId            String      @map("restaurant_id") @db.Uuid
   tableId                 String      @map("table_id") @db.Uuid
-  qrCodeId                String      @map("qr_code_id") @db.Uuid
+  /// Null when staff took the order.
+  qrCodeId                String?     @map("qr_code_id") @db.Uuid
+  /// The member of staff who took the order. Null when the guest did.
+  placedById              String?     @map("placed_by_id") @db.Uuid
   customerId              String?     @map("customer_id") @db.Uuid
   orderNumber             String      @map("order_number") @db.VarChar(20)
   status                  OrderStatus @default(NEW)
@@ -583,7 +587,8 @@ model Order {
 
   restaurant          Restaurant           @relation(fields: [restaurantId], references: [id])
   table               RestaurantTable      @relation(fields: [tableId], references: [id])
-  qrCode              QrCode               @relation(fields: [qrCodeId], references: [id])
+  qrCode              QrCode?              @relation(fields: [qrCodeId], references: [id], onDelete: Restrict)
+  placedBy            User?                @relation(fields: [placedById], references: [id])
   customer            Customer?            @relation(fields: [customerId], references: [id])
   coupon              Coupon?              @relation(fields: [couponId], references: [id])
   orderItems          OrderItem[]

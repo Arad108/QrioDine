@@ -12,7 +12,7 @@ import {
   type Quote,
   type TableData,
 } from '@/lib/api';
-import { type CartLine, findItem, formatPrice, lineKey, optionNames, setLineQuantity, unitPaise } from '@/lib/cart';
+import { type CartLine, findItem, formatPrice, lineKey, optionNames, setLineQuantity, unitPaise } from '@qriodine/utils';
 import { loadDetails, saveDetails } from '@/lib/guest-storage';
 import { BottomSheet, FIELD, PRIMARY, Problem, Stepper } from './BottomSheet';
 

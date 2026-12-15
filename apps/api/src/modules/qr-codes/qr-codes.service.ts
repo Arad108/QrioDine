@@ -15,7 +15,8 @@ import { QrCodesRepository, TableWithActiveQr } from './qr-codes.repository';
 import { QrImageFormat, ResolvedQr, TableQr } from './qr-codes.types';
 import { generateQrToken, isQrTokenShaped } from './qr-token.util';
 
-const BLOCKED_SUBSCRIPTIONS: SubscriptionStatus[] = [
+/** A restaurant on one of these cannot take orders. */
+export const BLOCKED_SUBSCRIPTIONS: SubscriptionStatus[] = [
   SubscriptionStatus.EXPIRED,
   SubscriptionStatus.SUSPENDED,
   SubscriptionStatus.CANCELLED,
