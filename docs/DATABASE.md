@@ -1,5 +1,7 @@
 # DineLy — Database Architecture
 
+> This is the original plan. What was built, and where it differs, is in [MANAGEMENT.md](MANAGEMENT.md).
+
 > **Document type:** Database design
 > **Status:** Approved
 > **Last updated:** 2026-08-26

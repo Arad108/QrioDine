@@ -1,350 +1,83 @@
-# DineLy — Deployment Architecture
+# Putting QrioDine on the internet
 
-> **Document type:** Deployment, CI/CD, and infrastructure design
-> **Status:** Approved
-> **Last updated:** 2026-08-26
+> Nothing but the marketing website is hosted yet. The container file has not been built on a real host; expect to check its first build log.
 
----
+## What runs where
 
-## 1. Environments
-
-| Environment | Purpose | Branch | URL Pattern |
-|---|---|---|---|
-| Local | Developer machines | Any | `localhost` |
-| Development | Integration testing | `develop` | `*.dinely-dev.com` |
-| Staging | Pre-production validation | `main` | `*.dinely-staging.com` |
-| Production | Live platform | Tagged releases | `*.dinely.com` |
-
----
-
-## 2. Environment Architecture
-
-### Local Development
-
-```yaml
-# docker-compose.yml (development only)
-services:
-  postgres:
-    image: postgres:16
-    environment:
-      POSTGRES_DB: dinely_dev
-      POSTGRES_USER: dinely
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    ports: ["5432:5432"]
-    volumes: ["postgres_data:/var/lib/postgresql/data"]
-
-  redis:
-    image: redis:7-alpine
-    command: redis-server --requirepass ${REDIS_PASSWORD}
-    ports: ["6379:6379"]
-```
-
-Developers run the NestJS API with `pnpm dev` (ts-node or tsx watch). Frontend apps run on separate ports.
-
-### Production Architecture
-
-```
-Internet → Cloudflare (CDN + WAF + DDoS protection)
-             │
-         Load Balancer
-             │
-    ┌────────┴────────┐
-    │                 │
- API Instance 1   API Instance 2   (horizontal scaling)
-    └────────┬────────┘
-             │
-    ┌────────┴──────────────┐
-    │                       │
- PostgreSQL             Redis Cluster
- (primary + read replica)
-```
-
----
-
-## 3. Deployment Targets
-
-### Backend (NestJS API)
-
-**Platform:** Railway, Render, or AWS ECS Fargate (choice based on cost/complexity)
-- MVP recommendation: **Railway** (simple deployment, good DX, affordable)
-- Production scale: **AWS ECS Fargate** with ECR for container images
-
-**Container:** Docker multi-stage build
-```dockerfile
-# Dockerfile (apps/api)
-FROM node:20-alpine AS builder
-WORKDIR /app
-COPY . .
-RUN corepack enable pnpm && pnpm install --frozen-lockfile
-RUN pnpm --filter @dinely/api build
-
-FROM node:20-alpine AS production
-WORKDIR /app
-COPY --from=builder /app/apps/api/dist ./dist
-COPY --from=builder /app/apps/api/prisma ./prisma
-COPY --from=builder /app/node_modules ./node_modules
-ENV NODE_ENV=production
-CMD ["node", "dist/main.js"]
-```
-
-### Frontend (Next.js apps)
-
-**Platform:** Vercel (optimal for Next.js)
-- Three separate Vercel projects: `customer`, `restaurant`, `admin`
-- Each automatically deploys from corresponding branch/tag
-- Preview deployments on every PR
-
-### Database
-
-**Platform:** Supabase (PostgreSQL with managed hosting, free tier available)
-- Or: Neon (serverless PostgreSQL, generous free tier)
-- Or: AWS RDS PostgreSQL (production at scale)
-- Connection pooling: PgBouncer (built-in at Supabase/Neon) or separate
-
-### Redis
-
-**Platform:** Upstash Redis (serverless, pay-per-request, free tier)
-- Or: Railway Redis
-- Or: AWS ElastiCache (production)
-
-### File Storage
-
-**Platform:** Cloudflare R2
-
----
-
-## 4. CI/CD Pipeline
-
-### GitHub Actions Workflows
-
-```
-.github/workflows/
-├── ci.yml          # Runs on every PR: lint + type-check + test
-├── deploy-dev.yml  # Deploys to dev on push to develop
-├── deploy-staging.yml # Deploys to staging on push to main
-└── deploy-prod.yml # Deploys to production on release tag
-```
-
-### CI Pipeline (runs on every PR)
-
-```yaml
-# .github/workflows/ci.yml
-name: CI
-on: [pull_request]
-
-jobs:
-  ci:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v3
-      - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: pnpm }
-
-      - run: pnpm install --frozen-lockfile
-
-      - name: Type check
-        run: pnpm turbo typecheck
-
-      - name: Lint
-        run: pnpm turbo lint
-
-      - name: Unit tests
-        run: pnpm turbo test:unit
-
-      - name: Integration tests
-        run: pnpm --filter @dinely/api test:integration
-        env:
-          DATABASE_URL: postgresql://...  # Testcontainers spins up DB
-
-      - name: Build check
-        run: pnpm turbo build
-```
-
-### Deployment Pipeline (production)
-
-```yaml
-# .github/workflows/deploy-prod.yml
-name: Deploy Production
-on:
-  push:
-    tags: ['v*']
-
-jobs:
-  deploy:
-    steps:
-      - Run full CI suite (tests must pass)
-      - Build Docker image
-      - Push to registry (ECR or Docker Hub)
-      - Run database migrations:
-          run: pnpm --filter @dinely/api prisma migrate deploy
-          env: { DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }} }
-      - Deploy new container image
-      - Run smoke tests against production
-      - Notify on success/failure (Slack/email)
-```
-
----
-
-## 5. Database Migrations
-
-**Migration command:** `prisma migrate deploy`
-- Applied automatically in CI/CD pipeline before new container starts
-- Never run migrations manually in production
-- Every migration file reviewed before merging to main
-
-**Migration safety rules:**
-1. New columns must have defaults or be nullable (backward compatible)
-2. Removing a column: deprecate in code first (one deploy), then remove in second deploy
-3. Renaming a column: add new column, migrate data, remove old (three-step process)
-4. Adding NOT NULL columns to existing tables: add nullable first, backfill, then add NOT NULL constraint
-
-**Rollback strategy:** Each migration has a corresponding `down` migration documented in a separate file (not Prisma-managed — manual rollback script). Test rollback in staging before production.
-
----
-
-## 6. Environment Variables Specification
-
-### apps/api/.env.example
-
-```bash
-# Application
-NODE_ENV=production
-PORT=3001
-API_BASE_URL=https://api.dinely.com
-
-# Database
-DATABASE_URL=postgresql://user:password@host:5432/dinely_production
-
-# Redis
-REDIS_URL=rediss://user:password@host:6380
-
-# JWT
-JWT_SECRET=<256-bit-random-string>
-JWT_EXPIRY=15m
-REFRESH_TOKEN_EXPIRY=7d
-
-# Encryption (for Razorpay key_secret storage)
-ENCRYPTION_KEY=<32-byte-hex-string>
-ENCRYPTION_IV_LENGTH=16
-
-# Razorpay (platform-level, if using single account)
-RAZORPAY_KEY_ID=rzp_live_...
-RAZORPAY_KEY_SECRET=<secret>
-RAZORPAY_WEBHOOK_SECRET=<webhook-secret>
-
-# File Storage (Cloudflare R2)
-STORAGE_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
-STORAGE_ACCESS_KEY_ID=<r2-access-key>
-STORAGE_SECRET_ACCESS_KEY=<r2-secret>
-STORAGE_BUCKET_NAME=dinely-assets
-STORAGE_PUBLIC_URL=https://cdn.dinely.com
-
-# Email
-RESEND_API_KEY=re_...
-EMAIL_FROM=noreply@dinely.com
-
-# Sentry
-SENTRY_DSN=https://...@sentry.io/...
-
-# Frontend URLs (for CORS and email links)
-CUSTOMER_APP_URL=https://app.dinely.com
-RESTAURANT_APP_URL=https://dashboard.dinely.com
-ADMIN_APP_URL=https://admin.dinely.com
-```
-
-### apps/customer/.env.example
-
-```bash
-NEXT_PUBLIC_API_URL=https://api.dinely.com/api/v1
-NEXT_PUBLIC_RAZORPAY_KEY_ID=rzp_live_...  # Public key only — safe for frontend
-```
-
-### apps/restaurant/.env.example
-
-```bash
-NEXT_PUBLIC_API_URL=https://api.dinely.com/api/v1
-```
-
-### apps/admin/.env.example
-
-```bash
-NEXT_PUBLIC_API_URL=https://api.dinely.com/api/v1
-```
-
----
-
-## 7. Secrets Management
-
-**MVP:** GitHub Actions secrets + environment variables on hosting platform (Railway/Vercel)
-
-**Production-grade:** HashiCorp Vault or AWS Secrets Manager
-
-Rules:
-- Never commit `.env` files
-- Never log environment variables
-- Rotate secrets quarterly (or immediately on suspected breach)
-- Separate secrets per environment (prod secrets never in dev)
-
----
-
-## 8. Health Checks
-
-```
-GET /health              → 200 { status: "ok", uptime: 12345 }
-GET /health/db           → 200 { status: "ok", latency: 2ms }
-GET /health/redis        → 200 { status: "ok", latency: 1ms }
-GET /health/ready        → 200 when all dependencies are healthy
-GET /health/live         → 200 always (container liveness check)
-```
-
-Used by load balancer and container orchestration for health monitoring.
-
----
-
-## 9. Rollback Strategy
-
-**API:** Docker images tagged by git commit SHA. Rollback = re-deploy previous image tag (< 5 minutes).
-
-**Database:** Migration rollback scripts prepared alongside every migration. Tested in staging. Applied manually if needed (rare — most migrations are additive).
-
-**Frontend:** Vercel instant rollback to any previous deployment.
-
----
-
-## 10. Monitoring and Alerting
-
-| Tool | Purpose | Alert on |
+| Part | Suggested host | Notes |
 |---|---|---|
-| Sentry | Error tracking | Unhandled exceptions, payment failures |
-| Pino logs → CloudWatch/Datadog | Structured logging | Error rate > 1%, 5xx rate > 0.1% |
-| PostgreSQL metrics | DB health | Connection count, slow queries, disk usage |
-| Redis metrics | Cache health | Memory usage > 80%, connection errors |
-| Uptime monitor (BetterUptime or similar) | API availability | Any 5xx from health check |
+| Customer, restaurant and admin apps | Vercel, one project each | The website is already there. Root directory is `apps/<app>`; each has a `vercel.json` |
+| API | Any host that runs a Dockerfile (Render, Railway, Fly) | `apps/api/Dockerfile`, built from the repository root |
+| PostgreSQL 16 | The same host, Neon or Supabase | Turn on daily backups |
+| Redis | The same host or Upstash | Required setting. One API instance survives without it; several need it |
 
----
+Pick regions close to each other and to the restaurants (Mumbai or Singapore).
 
-## 11. Performance Targets
+Phones only talk to the three apps. Each app passes `/api/v1` on to the API, so sign-in cookies stay on the app's own address.
 
-| Metric | Target |
+## Steps
+
+1. **Database and Redis.** Create both and copy their connection addresses. If the host offers a "pooled" and a "direct" PostgreSQL address, use the direct one, because migrations need it.
+2. **API.** Deploy `apps/api/Dockerfile` with the settings below. It updates the database and then starts. Health check: `/health/ready`.
+3. **Apps.** Create the three Vercel projects and set their variables. They are read at build time, so deploy again after changing one.
+4. **First admin.** In a terminal on the API host, run the command below and save the password it shows.
+   ```bash
+   node --import tsx prisma/create-admin.ts you@example.com
+   ```
+5. **Plan.** Sign in to the admin app and add at least one plan.
+6. **Restaurants.** Add one in the admin app, or import a prepared folder (below).
+7. **QR codes.** In the restaurant's dashboard open Tables & QR and print them. Codes made on a developer's computer do not work: they contain `localhost`.
+8. **Try it on real phones**, an iPhone and a mid-range Android, with one real order, before printing for guests.
+
+Never run the development seed (`db:seed`) on the live database. It refuses, because its passwords are public.
+
+### API settings
+
+| Name | Value |
 |---|---|
-| API response time (p95) | < 300ms |
-| Menu load time (cold cache) | < 500ms |
-| Menu load time (warm cache) | < 50ms |
-| Order creation time | < 1000ms |
-| QR validation time | < 100ms |
-| Dashboard page load | < 2s |
-| Customer app first load (mobile) | < 3s |
+| `DATABASE_URL`, `REDIS_URL` | From step 1 |
+| `JWT_SECRET` | 64 random hex characters |
+| `ENCRYPTION_KEY` | Another 64 random hex characters. Keep a copy: without it, restaurants must enter their Razorpay keys again |
+| `CUSTOMER_APP_URL`, `RESTAURANT_APP_URL`, `ADMIN_APP_URL` | The public `https://` addresses. Table QR codes open the first one, so decide on the final domain before printing |
+| `RESEND_API_KEY`, `EMAIL_FROM` | For password reset emails. Without them, reset passwords from the admin or staff screen |
 
----
+Make a random value with:
 
-## 12. Pre-Deploy Checklist
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
 
-Before every production deployment:
-- [ ] All CI tests pass
-- [ ] Migration reviewed and tested on staging
-- [ ] Rollback plan documented
-- [ ] Environment variables updated if new variables added
-- [ ] Breaking API changes versioned appropriately
-- [ ] Smoke tests pass on staging
-- [ ] No pending security vulnerabilities in dependencies
+`NODE_ENV=production` and `PORT=3103` are already in the image. The API refuses to start in production with a weak secret or an address that is not `https://`.
+
+### App settings
+
+| App | Name | Value |
+|---|---|---|
+| All three | `API_URL` | Public address of the API |
+| Restaurant | `NEXT_PUBLIC_CUSTOMER_APP_URL` | Address of the customer app |
+| Admin | `NEXT_PUBLIC_RESTAURANT_APP_URL` | Address of the restaurant app |
+
+## Moving an imported restaurant
+
+Import the same folder again, this time into the live database. It brings the menu, tables and photos, and makes new QR codes. Local orders and guests are not copied. In PowerShell, from `apps/api`:
+
+```powershell
+$env:DATABASE_URL = '<live database address>'
+pnpm import:restaurant ../../docs/restaurant-import/first-restaurant            # checks only
+pnpm import:restaurant ../../docs/restaurant-import/first-restaurant --apply --hosted
+Remove-Item Env:DATABASE_URL
+```
+
+Then add its owner in the admin app. Photos that are not the restaurant's own need a licence that allows this use, with any required credit shown.
+
+## Checks before each release
+
+`.github/workflows/ci.yml` builds, lints, type-checks and tests every pull request against a fresh database. Merge only when it is green.
+
+Migrations run when the new API starts, while the old one may still be serving. So add columns first and remove old ones in a later release.
+
+## If something goes wrong
+
+- Apps: choose an earlier deployment in Vercel.
+- API: redeploy the previous image. Migrations are not undone, which is why they must work with the previous version.
+- Data: restore the host's backup. Try this once before the first restaurant goes live.

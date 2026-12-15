@@ -1,0 +1,14 @@
+# Only what the API image needs. Never secrets, local databases or a restaurant's own data.
+**
+!package.json
+!pnpm-workspace.yaml
+!pnpm-lock.yaml
+!tsconfig.base.json
+!apps/api
+**/node_modules
+**/dist
+**/.turbo
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+apps/api/.dinely-postgres-data

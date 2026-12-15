@@ -2,18 +2,7 @@
 
 Scan a table QR, watch the QrioDine logo become a dish, read the menu. This covers what exists, how it fits together, the animation timings and the visual direction. Endpoint details are in [API.md](API.md) §6.16; loading a restaurant is in [restaurant-import/README.md](restaurant-import/README.md).
 
-## What exists (December 2026)
-
-| Area | State |
-|---|---|
-| Login, refresh, logout, password reset, roles, tenant isolation | Working, tested |
-| Table QR codes: view, download, regenerate, revoke | Working, tested (API only, no screen yet) |
-| Public QR lookup and menu | Working, tested |
-| Restaurant import with checks | Working, tested |
-| Customer app: animation and menu | Working in a desktop browser at phone size; not yet tested on a phone |
-| Marketing website | Working |
-| Admin and restaurant apps | Sign-in only, no dashboard |
-| Cart, orders, kitchen, payments, loyalty, menu editing | Designed in `docs/`, not built |
+The apps around it (ordering, dashboards, admin) are in [MANAGEMENT.md](MANAGEMENT.md). The QR page works in a desktop browser at phone size; it has not been tested on a phone yet.
 
 ## How it fits together
 
@@ -37,6 +26,7 @@ Guest phone ── /q/<token> ──► Customer app (Next.js, 3100)
 | Rate limits | `apps/api/src/common/rate-limit` |
 | Import | `apps/api/prisma/import.ts`, `apps/api/prisma/import/` |
 | Page flow and fallbacks | `apps/customer/components/GuestExperience.tsx` |
+| Cart, checkout, order progress | `apps/customer/components/order/`, `apps/customer/lib/cart.ts` |
 | Dish choice | `apps/customer/lib/select-dish.ts` |
 | Animation and menu | `apps/customer/components/opening/` |
 | Dish cut-outs, motion names, random numbers | `apps/customer/lib/reveal/` |

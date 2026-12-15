@@ -1,5 +1,7 @@
 # DineLy — Implementation Task Breakdown
 
+> This is the original plan. What was built, and where it differs, is in [MANAGEMENT.md](MANAGEMENT.md).
+
 > **Document type:** Granular implementation tasks
 > **Status:** Approved
 > **Last updated:** 2026-08-26

@@ -7,6 +7,8 @@ Multi-tenant SaaS restaurant ordering platform — **Digital Dining Solutions**.
 - Brand guide: [`docs/BRAND_GUIDE.md`](docs/BRAND_GUIDE.md)
 - Product scope: [`docs/product/PRODUCT-SCOPE.md`](docs/product/PRODUCT-SCOPE.md)
 - Engineering blueprint: [`docs/product/MASTER-PLAN.md`](docs/product/MASTER-PLAN.md)
+- **What is built, and who can do what: [`docs/MANAGEMENT.md`](docs/MANAGEMENT.md)**
+- Putting it on the internet: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 - QR experience: [`docs/QR-EXPERIENCE.md`](docs/QR-EXPERIENCE.md)
 - Importing a restaurant: [`docs/restaurant-import/README.md`](docs/restaurant-import/README.md)
 
@@ -61,6 +63,13 @@ pnpm --filter @qriodine/customer dev     # http://localhost:3100; third terminal
 ```
 
 With the development seed loaded, open `/q/seed-qr-spice-garden-table-1`.
+
+The two dashboards need the same database and API. In development their sign-in forms are filled in already:
+
+```bash
+pnpm --filter @qriodine/restaurant dev   # http://localhost:3101
+pnpm --filter @qriodine/admin dev        # http://localhost:3102
+```
 
 ## Safety
 

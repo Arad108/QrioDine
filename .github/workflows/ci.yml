@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: dinely
+          POSTGRES_USER: dinely
+          POSTGRES_PASSWORD: dinely_dev_password
+        # The seed and tests refuse any other port, to protect other databases on a developer's PC.
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U dinely" --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6380:6379']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Prepare the test database
+        working-directory: apps/api
+        run: |
+          sed 's|redis://:dinely_dev_redis@|redis://|' .env.example > .env
+          pnpm prisma generate
+          pnpm prisma migrate deploy
+          pnpm db:seed
+
+      - run: pnpm turbo run build lint typecheck --ui=stream
+      - run: pnpm --filter @qriodine/customer --filter @qriodine/api test

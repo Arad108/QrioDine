@@ -7,7 +7,7 @@ Put a real restaurant's data in `first-restaurant/`, check it, then import it.
 3. Check (changes nothing): `pnpm --filter @qriodine/api import:restaurant -- ../../docs/restaurant-import/first-restaurant`
 4. Import: the same command with `--apply`.
 
-Both commands write `first-restaurant/import-report.json`. If there is any error, nothing is imported. Importing again updates prices and details, hides dishes you removed, and keeps printed QR codes working.
+Both commands write `first-restaurant/import-report.json`. If there is any error, nothing is imported. Importing again updates prices and details, hides dishes you removed, and keeps printed QR codes working. Photos are stored in the database. To import into the live database, see [DEPLOYMENT.md](../DEPLOYMENT.md#moving-an-imported-restaurant).
 
 ## restaurant.json
 
