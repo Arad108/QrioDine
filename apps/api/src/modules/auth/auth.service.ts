@@ -284,9 +284,11 @@ export class AuthService {
         expiresAt,
       );
 
+      // The link opens the app this person signs in to.
       const appBaseUrl =
-        this.configService.get<string>('app.restaurantAppUrl') ??
-        'http://localhost:3101';
+        user.role === UserRole.SUPER_ADMIN
+          ? (this.configService.get<string>('app.adminAppUrl') ?? 'http://localhost:3102')
+          : (this.configService.get<string>('app.restaurantAppUrl') ?? 'http://localhost:3101');
       const resetLink = `${appBaseUrl}/reset-password?token=${rawToken}`;
 
       await this.notificationsService.sendPasswordResetEmail(

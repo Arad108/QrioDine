@@ -76,6 +76,7 @@ describe('Password reset flow (AUTH-006 integration)', () => {
     process.env.JWT_EXPIRY = '15m';
     process.env.REFRESH_TOKEN_EXPIRY = '7d';
     process.env.RESTAURANT_APP_URL = 'http://localhost:3101';
+    process.env.ADMIN_APP_URL = 'http://localhost:3102';
 
     assertDinelyDatabase();
 
@@ -178,6 +179,24 @@ describe('Password reset flow (AUTH-006 integration)', () => {
     expect(
       stored!.expiresAt.getTime() - stored!.createdAt.getTime(),
     ).toBeCloseTo(parseDurationMs(PASSWORD_RESET_EXPIRY), -3);
+  });
+
+  it('forgot-password sends each person to the app they sign in to', async () => {
+    const adminEmail = `auth006-admin-${Date.now()}@test.dinely.local`;
+    const admin = await prisma.user.create({
+      data: { email: adminEmail, passwordHash: await hashPassword('AdminUser123'), role: UserRole.SUPER_ADMIN },
+    });
+    try {
+      await forgotPassword(adminEmail, `192.168.144.${Date.now() % 200}`);
+      await forgotPassword(ownerEmail, `192.168.145.${Date.now() % 200}`);
+      const [toAdmin, toOwner] = devEmailAdapter.getSentMessages();
+      expect(toAdmin?.html).toContain('http://localhost:3102/reset-password?token=');
+      expect(toOwner?.html).toContain('http://localhost:3101/reset-password?token=');
+    } finally {
+      await prisma.passwordResetToken.deleteMany({ where: { userId: admin.id } });
+      await prisma.auditLog.deleteMany({ where: { userId: admin.id } });
+      await prisma.user.delete({ where: { id: admin.id } });
+    }
   });
 
   it('forgot-password returns same generic response for unknown email', async () => {

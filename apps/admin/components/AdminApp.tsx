@@ -13,8 +13,12 @@ const NAV = [
   { href: '/account', label: 'My account' },
 ];
 
+/** Pages for someone who cannot sign in. */
+const SIGNED_OUT_PAGES = ['/forgot-password', '/reset-password'];
+
 export function AdminApp({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  if (SIGNED_OUT_PAGES.includes(pathname)) return <>{children}</>;
   return (
     <SessionGate
       portal="admin"
@@ -23,6 +27,7 @@ export function AdminApp({ children }: { children: React.ReactNode }) {
         title: 'QrioDine admin',
         demoEmail: demoSignIn.email,
         demoPassword: demoSignIn.password,
+        forgotPasswordHref: '/forgot-password',
       }}
     >
       <Shell nav={NAV} name="Admin" pathname={pathname} Link={Link}>
