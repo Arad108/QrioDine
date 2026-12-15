@@ -32,7 +32,8 @@ export type TenantScopedModel =
   | 'upsellRule'
   | 'feedback'
   | 'auditLog'
-  | 'mediaAsset';
+  | 'mediaAsset'
+  | 'licensedDevice';
 
 /** Minimal delegate surface used by BaseRepository at runtime. */
 export interface TenantScopedDelegate {

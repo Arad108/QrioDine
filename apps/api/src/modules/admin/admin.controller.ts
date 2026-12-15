@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
@@ -112,6 +113,16 @@ export class AdminController {
     @Body() dto: CreateAccessKeyDto,
   ) {
     return this.admin.createAccessKey(user.sub, id, dto);
+  }
+
+  @Delete('restaurants/:id/devices/:deviceId')
+  @HttpCode(204)
+  removeDevice(
+    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('deviceId', ParseUUIDPipe) deviceId: string,
+  ) {
+    return this.admin.removeDevice(user.sub, id, deviceId);
   }
 
   @Post('access-keys/:keyId/revoke')

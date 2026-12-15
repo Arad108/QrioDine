@@ -1,9 +1,9 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ErrorCode } from '../../common/constants/error-codes';
 import { notFound } from '../../common/utils/errors.util';
+import { licenceState } from '../../common/utils/licence.util';
 import { ACTIVE_RECORD_FILTER, BaseRepository } from '../../database/base.repository';
 import { PrismaService } from '../../database/prisma.service';
-import { BLOCKED_SUBSCRIPTIONS } from '../qr-codes/qr-codes.service';
 import { PlaceOrderDto, QuoteDto } from './cart.dto';
 import { OrderPlacementService } from './order-placement.service';
 import { RestaurantOrder } from './order.mapper';
@@ -66,11 +66,10 @@ export class StaffOrdersService extends BaseRepository {
       }),
     ]);
     if (!table) throw notFound('Table');
-    const subscription = restaurant.subscriptions[0]?.status;
-    if (!restaurant.isActive || (subscription && BLOCKED_SUBSCRIPTIONS.includes(subscription))) {
+    if (licenceState(restaurant, restaurant.subscriptions[0]) !== 'ok') {
       throw new ServiceUnavailableException({
         code: ErrorCode.RESTAURANT_INACTIVE,
-        message: 'Your QrioDine plan is not active, so new orders are off',
+        message: 'The QrioDine licence has ended, so new orders are off',
       });
     }
     return restaurant;

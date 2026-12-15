@@ -22,6 +22,7 @@ import { LoyaltyModule } from './modules/loyalty/loyalty.module';
 import { OffersModule } from './modules/offers/offers.module';
 import { UpsellModule } from './modules/upsell/upsell.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
+import { LicencesModule } from './modules/licences/licences.module';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { AuditModule } from './modules/audit/audit.module';
@@ -63,6 +64,7 @@ import { AdminModule } from './modules/admin/admin.module';
     UpsellModule,
     AnalyticsModule,
     SubscriptionsModule,
+    LicencesModule,
     NotificationsModule,
     AuditModule,
     AdminModule,

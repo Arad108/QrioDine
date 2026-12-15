@@ -198,7 +198,7 @@ describe('Ordering, offers and payment (full API — QrioDine dev DB)', () => {
         api.call('PATCH', `/admin/restaurants/${a.id}/subscription`, api.admin, { status });
       await suspend('SUSPENDED');
       expect((await api.call('POST', `${table}/quote`, waiter, { items })).code).toBe(
-        'RESTAURANT_INACTIVE',
+        'LICENCE_ENDED',
       );
       await suspend('TRIAL');
 
@@ -214,7 +214,10 @@ describe('Ordering, offers and payment (full API — QrioDine dev DB)', () => {
       const abort = new AbortController();
       const response = await fetch(
         `http://127.0.0.1:${port}/api/v1/restaurants/me/orders/stream`,
-        { headers: { authorization: `Bearer ${a.owner}` }, signal: abort.signal },
+        {
+          headers: { authorization: `Bearer ${a.owner}`, cookie: api.deviceCookie(a.owner) },
+          signal: abort.signal,
+        },
       );
       expect(response.headers.get('content-type')).toContain('text/event-stream');
 

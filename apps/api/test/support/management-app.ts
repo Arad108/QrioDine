@@ -26,6 +26,8 @@ export interface Venue {
   owner: string;
   ownerEmail: string;
   ownerPassword: string;
+  /** Already used once, to unlock the "computer" these tests run on. */
+  licenceKey: string;
   /** Table 1's QR token. */
   token: string;
   tableId: string;
@@ -56,6 +58,8 @@ export class ManagementApp {
   planId!: string;
   readonly razorpay = new FakeRazorpay();
   private readonly restaurantIds: string[] = [];
+  /** Each restaurant's unlocked device, by restaurant id. */
+  private readonly devices = new Map<string, string>();
   private clients = 0;
 
   async start(): Promise<void> {
@@ -118,7 +122,7 @@ export class ManagementApp {
       url: `/api/v1${url}`,
       headers: {
         'x-forwarded-for': `10.9.${this.clients >> 8}.${this.clients & 255}`,
-        ...(auth ? { authorization: `Bearer ${auth}` } : {}),
+        ...(auth ? { authorization: `Bearer ${auth}`, cookie: this.deviceCookie(auth) } : {}),
         ...headers,
       },
       ...(payload ? { payload } : {}),
@@ -133,6 +137,31 @@ export class ManagementApp {
     };
   }
 
+  deviceCookie(accessToken: string): string {
+    const payload = Buffer.from(accessToken.split('.')[1] ?? '', 'base64url').toString() || '{}';
+    const { restaurantId } = JSON.parse(payload) as { restaurantId?: string };
+    return this.devices.get(restaurantId ?? '') ?? '';
+  }
+
+  /** Unlocks one more computer. The reply's `cookie` is what that computer would keep. */
+  async activate(key: string, cookie = '', device = 'Test PC'): Promise<Reply & { cookie: string }> {
+    this.clients += 1;
+    const response = await this.app.inject({
+      method: 'POST',
+      url: '/api/v1/licence/activate',
+      headers: { 'x-forwarded-for': `10.8.${this.clients >> 8}.${this.clients & 255}`, cookie },
+      payload: { key, device },
+    });
+    const body = response.json();
+    return {
+      status: response.statusCode,
+      data: body.data,
+      code: body.error?.code,
+      message: body.error?.message,
+      cookie: String(response.headers['set-cookie'] ?? '').split(';')[0] ?? '',
+    };
+  }
+
   async venue(name: string): Promise<Venue> {
     const ownerEmail = `owner-${randomUUID()}@test.qriodine.local`;
     const made = await this.call('POST', '/admin/restaurants', this.admin, {
@@ -144,6 +173,10 @@ export class ManagementApp {
     expect(made.status, made.message).toBe(201);
     this.restaurantIds.push(made.data.id);
     const ownerPassword = made.data.owner.temporaryPassword;
+    const { licenceKey } = made.data;
+    const unlocked = await this.activate(licenceKey);
+    expect(unlocked.status, unlocked.message).toBe(200);
+    this.devices.set(made.data.id, unlocked.cookie);
     const login = await this.call('POST', '/auth/login', null, {
       email: ownerEmail,
       password: ownerPassword,
@@ -158,6 +191,7 @@ export class ManagementApp {
       owner,
       ownerEmail,
       ownerPassword,
+      licenceKey,
       token: tables.data[0].qr.token,
       tableId: tables.data[0].tableId,
       categoryId: category.data.id,
@@ -245,6 +279,7 @@ export class ManagementApp {
     await prisma.restaurantTable.deleteMany({ where: mine });
     await prisma.mediaAsset.deleteMany({ where: mine });
     await prisma.accessKey.deleteMany({ where: mine });
+    await prisma.licensedDevice.deleteMany({ where: mine });
     await prisma.subscription.deleteMany({ where: mine });
     await prisma.restaurantSettings.deleteMany({ where: mine });
     await prisma.restaurantStaff.deleteMany({ where: mine });

@@ -21,6 +21,10 @@ export class ApiError extends Error {
 const OFFLINE = 'Cannot reach QrioDine. Check the internet connection and try again.';
 const ROOT = '/api/v1';
 
+/** Sent on `window` when the API refuses a request because of the licence. */
+export const LOCKED_EVENT = 'qriodine-locked';
+const LOCKED_CODES = ['LICENCE_REQUIRED', 'LICENCE_ENDED'];
+
 /**
  * Talks to the API through the app's own address. The access token lives only in memory;
  * the refresh token is an HttpOnly cookie that page scripts cannot read.
@@ -74,7 +78,11 @@ export class PortalApi {
       if (this.token === used) await this.refresh();
       response = await this.send(path, init);
     }
-    if (!response.ok) throw await toError(response);
+    if (!response.ok) {
+      const error = await toError(response);
+      if (LOCKED_CODES.includes(error.code ?? '')) window.dispatchEvent(new Event(LOCKED_EVENT));
+      throw error;
+    }
     return response;
   }
 
@@ -101,10 +109,18 @@ export class PortalApi {
     this.token = null;
   }
 
-  /** For the forgotten-password pages, where nobody is signed in. */
-  async publicPost(path: string, body: object): Promise<void> {
-    const response = await this.send(path, jsonBody('POST', body));
+  /** For pages where nobody is signed in yet. */
+  publicGet<T>(path: string): Promise<T> {
+    return this.publicJson<T>(path, { method: 'GET' });
+  }
+  publicPost<T = void>(path: string, body: object): Promise<T> {
+    return this.publicJson<T>(path, jsonBody('POST', body));
+  }
+
+  private async publicJson<T>(path: string, init: RequestInit): Promise<T> {
+    const response = await this.send(path, init);
     if (!response.ok) throw await toError(response);
+    return ((await response.json()) as { data: T }).data;
   }
 
   private async json<T>(method: string, path: string, body?: object): Promise<T> {

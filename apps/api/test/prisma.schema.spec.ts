@@ -15,6 +15,7 @@ const EXPECTED_TABLES = [
   'subscription_plans',
   'subscriptions',
   'access_keys',
+  'licensed_devices',
   'tables',
   'qr_codes',
   'menu_categories',
@@ -51,12 +52,12 @@ describe('DB-001 Prisma schema', () => {
     }).not.toThrow();
   });
 
-  it('defines all 33 DATABASE.md tables', () => {
+  it('defines every table', () => {
     const schema = readFileSync(SCHEMA_PATH, 'utf8');
     for (const table of EXPECTED_TABLES) {
       expect(schema).toContain(`@@map("${table}")`);
     }
-    expect(EXPECTED_TABLES).toHaveLength(33);
+    expect(EXPECTED_TABLES).toHaveLength(34);
   });
 
   it('includes tenant scoping on core tenant-owned models', () => {

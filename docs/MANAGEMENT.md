@@ -8,7 +8,7 @@ State of December 2026. The older design documents (API, DATABASE, ORDER-SYSTEM,
 |---|---|---|
 | `apps/customer` (3100) | Guests, by scanning a table | Opening, menu, choices and extras, offer codes, ordering, order progress, online payment, rating |
 | `apps/restaurant` (3101) | Owner and staff | Live orders, taking orders at the table, kitchen, history, tables and QR printing, menu and photos, offers, guests and points, reports, feedback, staff, settings |
-| `apps/admin` (3102) | You, the platform | Restaurants, owners, plans, subscriptions, access keys, activity |
+| `apps/admin` (3102) | You, the platform | Restaurants, owners, plans, subscriptions, licence keys, devices, activity |
 | `apps/api` (3103) | The other three | All rules and data |
 
 Screens shared by the two dashboards (sign-in, forms, tables, dialogs) are in `packages/ui/portal`, imported as `@qriodine/ui/portal`.
@@ -23,7 +23,7 @@ Screens shared by the two dashboards (sign-in, forms, tables, dialogs) are in `p
 | Reject a new order | ✓ | ✓ | ✓ |
 | Cancel an accepted order, refund | | ✓ | ✓ |
 | Change menu, tables, offers, rewards, staff, settings; see reports | | ✓ | ✓ |
-| Create restaurants, plans and access keys; suspend | | | ✓ |
+| Create restaurants, plans and licence keys; suspend | | | ✓ |
 
 The API enforces this: `RestaurantAccess()` allows staff, `OwnerAccess()` makes a whole controller owner-only, `OwnerOnly()` a single route. The restaurant always comes from the signed-in account, never from the request. A platform admin names one with the `x-restaurant-id` header, and each such access is logged. One sign-in belongs to one restaurant.
 
@@ -44,7 +44,30 @@ The API enforces this: `RestaurantAccess()` allows staff, `OwnerAccess()` makes 
 - Every order starts as "pay at the restaurant". Staff record cash, UPI or card.
 - Online payment appears to guests once an owner saves their own Razorpay keys and the plan allows it. Money goes straight to the restaurant. The secret is stored encrypted with `ENCRYPTION_KEY`.
 - An order counts as paid only after the API has asked Razorpay itself. There is no webhook: the API asks when the guest finishes, and staff can press "Check online payment".
-- Plans are paid outside the system. After payment, make an access key in the admin panel and the owner enters it in Settings. Nothing is switched off automatically when a trial or paid period ends; the overview lists them and you decide. Suspended, expired and cancelled restaurants cannot serve guests.
+- Plans are paid outside the system. After payment, make a licence key in the admin panel; see below.
+
+## Licences and the Windows program
+
+Restaurants use QrioDine as a program, [`apps/desktop`](../apps/desktop). It shows the dashboard in its own window and opens only with a licence key.
+
+1. You add a restaurant in the admin panel. It shows the first licence key (the plan's free trial) and the owner's password, once.
+2. The restaurant installs `QrioDine-Setup.exe`, enters the key, then signs in. The trial starts at that moment.
+3. The same key unlocks their other computers, and phones or tablets that open the dashboard address, up to the number of devices set on the key (5 unless you change it).
+4. When they pay again, make a new key. The owner enters it in Settings, or on the lock screen.
+
+- The dashboard warns 7 days before the end. Three days after it, the program locks and the QR codes stop serving guests. Nothing is deleted; a new key opens everything again.
+- Suspending a restaurant locks it at once, and a key cannot undo that.
+- **Devices using the software** on a restaurant's admin page lists every unlocked device. Remove a lost or sold one there.
+- The server checks the licence on every dashboard request (`LicenceGuard`), so copying the program does not help anyone. Only hashes of keys and device secrets are stored.
+- Platform admins opening a restaurant's dashboard need no licence.
+
+Build the installer on Windows; nothing has to be installed for it:
+
+```powershell
+apps\desktop\build.ps1 -ServerUrl https://<dashboard address> -Version 1.0.0
+```
+
+The address is fixed inside the file. Screens and features come from the server, so restaurants need a new installer only when that address or the program itself changes. The file is not signed yet, so Windows shows a blue "unknown publisher" warning until you sign it with a code-signing certificate.
 
 ## Offers and points
 
@@ -65,6 +88,7 @@ All under `/api/v1`. Replies are `{ success, data }` or `{ success, error: { cod
 | Sign-in | `auth/login`, `refresh`, `logout`, `me`, `forgot-password`, `reset-password`, `change-password` |
 | Restaurant | `restaurants/me`, then `settings`, `tables` (with `tables/:id/quote` and `tables/:id/orders` for staff), `menu`, `media`, `orders`, `feedback`, `offers`, `loyalty`, `customers`, `reports`, `staff`, `subscription` |
 | Platform | `admin/overview`, `restaurants`, `plans`, `access-keys`, `activity` |
+| Licence (no sign-in) | `GET licence`, `POST licence/activate` |
 
 Each module's `*.controller.ts` and `*.dto.ts` are the exact reference.
 

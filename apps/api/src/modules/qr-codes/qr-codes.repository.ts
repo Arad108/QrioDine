@@ -6,6 +6,7 @@ import {
   BaseRepository,
 } from '../../database/base.repository';
 import { PrismaService } from '../../database/prisma.service';
+import { LICENCE_COLUMNS } from '../../common/utils/licence.util';
 
 const RESOLVE_INCLUDE = {
   table: true,
@@ -17,7 +18,7 @@ const RESOLVE_INCLUDE = {
       subscriptions: {
         orderBy: { createdAt: 'desc' },
         take: 1,
-        select: { status: true, plan: { select: { loyaltyEnabled: true } } },
+        select: { ...LICENCE_COLUMNS, plan: { select: { loyaltyEnabled: true } } },
       },
       loyaltyConfig: { select: { isEnabled: true } },
     },

@@ -47,8 +47,16 @@ export interface AccessKey {
   type: 'TRIAL' | 'ACTIVATION' | 'DEMO';
   status: 'ACTIVE' | 'USED' | 'EXPIRED' | 'REVOKED';
   durationDays: number;
+  maxDevices: number;
   notes: string | null;
   createdAt: string;
+}
+
+export interface Device {
+  id: string;
+  name: string;
+  activatedAt: string;
+  lastSeenAt: string;
 }
 
 export interface RestaurantDetail {
@@ -71,6 +79,8 @@ export interface RestaurantDetail {
     plan: { id: string; name: string };
   } | null;
   accessKeys: AccessKey[];
+  /** Computers and phones unlocked with one of its keys. */
+  licensedDevices: Device[];
   people: Person[];
 }
 

@@ -111,9 +111,12 @@ export function PeopleTable({
 
 export function CredentialsDialog({
   credentials,
+  licenceKey,
   onClose,
 }: {
   credentials: Credentials;
+  /** Shown as well when a new restaurant was just made. */
+  licenceKey?: string | null;
   onClose: () => void;
 }) {
   return (
@@ -122,6 +125,11 @@ export function CredentialsDialog({
         Give these to the person yourself. Ask them to change the password in Settings after signing
         in.
       </p>
+      {licenceKey && (
+        <div className="mb-4">
+          <SecretOnce label="Licence key for the software" value={licenceKey} />
+        </div>
+      )}
       <SecretOnce
         label={`Password for ${credentials.email}`}
         value={credentials.temporaryPassword}

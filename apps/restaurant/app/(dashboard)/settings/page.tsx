@@ -318,7 +318,7 @@ function PlanCard() {
   const endsAt = isTrial ? subscription?.trialEndsAt : subscription?.currentPeriodEnd;
   return (
     <Card
-      title="Your QrioDine plan"
+      title="Your QrioDine licence"
       actions={
         subscription && (
           <Badge tone={['TRIAL', 'ACTIVE'].includes(subscription.status) ? 'good' : 'bad'}>
@@ -349,11 +349,11 @@ function PlanCard() {
           await api.post(`${ME}/subscription/redeem-key`, { key });
           await reload();
           setKey('');
-          toast('Access key accepted');
+          toast('Licence key accepted');
         }}
       >
         <TextField
-          label="Access key"
+          label="New licence key"
           required
           hint="QrioDine gives you this when you start or renew."
           value={key}

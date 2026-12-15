@@ -71,6 +71,12 @@ export class CreateAccessKeyDto {
   @Max(3660)
   durationDays!: number;
 
+  /** Computers and phones the key may unlock. */
+  @IsInt()
+  @Min(1)
+  @Max(500)
+  maxDevices: number = 5;
+
   @IsOptional()
   @Transform(({ value }) => blankToNull(value))
   @IsString()

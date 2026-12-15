@@ -60,48 +60,49 @@ export class SubscriptionsService extends BaseRepository {
 
   /** Turns a key issued by the platform into days of service for this restaurant. */
   async redeemKey(restaurantId: string, userId: string, rawKey: string) {
-    const invalid = () =>
-      unprocessable(ErrorCode.VALIDATION_ERROR, 'This access key is not valid for your restaurant');
-
-    await this.prisma.$transaction(async (tx) => {
-      const key = await tx.accessKey.findFirst({
-        where: this.buildTenantWhere(restaurantId, {
-          keyHash: hashToken(normalizeAccessKey(rawKey)),
-        }),
-      });
-      if (!key || key.status !== AccessKeyStatus.ACTIVE) throw invalid();
-      if (key.expiresAt && key.expiresAt <= new Date()) throw invalid();
-
-      // Conditional update: the same key submitted twice at once counts once.
-      const claimed = await tx.accessKey.updateMany({
-        where: { id: key.id, status: AccessKeyStatus.ACTIVE },
-        data: { status: AccessKeyStatus.USED, usedAt: new Date() },
-      });
-      if (claimed.count === 0) throw invalid();
-
-      const subscription = await tx.subscription.findFirst({
-        where: { restaurantId },
-        orderBy: { createdAt: 'desc' },
-      });
-      if (!subscription) throw invalid();
-
-      const isPaid = key.type === AccessKeyType.ACTIVATION;
-      const runningUntil = isPaid ? subscription.currentPeriodEnd : subscription.trialEndsAt;
-      const from = runningUntil && runningUntil > new Date() ? runningUntil : new Date();
-      const until = new Date(from.getTime() + key.durationDays * DAY_MS);
-      await tx.subscription.update({
-        where: { id: subscription.id },
-        data: isPaid
-          ? {
-              status: SubscriptionStatus.ACTIVE,
-              currentPeriodStart: subscription.currentPeriodStart ?? new Date(),
-              currentPeriodEnd: until,
-            }
-          : { status: SubscriptionStatus.TRIAL, trialEndsAt: until },
-      });
-    });
-
+    await this.prisma.$transaction((tx) => this.useKey(tx, restaurantId, rawKey));
     await this.audit.record({ restaurantId, userId, action: 'subscription.key_redeemed' });
     return this.current(restaurantId);
+  }
+
+  async useKey(tx: Prisma.TransactionClient, restaurantId: string, rawKey: string): Promise<void> {
+    const invalid = () =>
+      unprocessable(ErrorCode.VALIDATION_ERROR, 'This licence key is not valid for your restaurant');
+
+    const key = await tx.accessKey.findFirst({
+      where: this.buildTenantWhere(restaurantId, {
+        keyHash: hashToken(normalizeAccessKey(rawKey)),
+      }),
+    });
+    if (!key || key.status !== AccessKeyStatus.ACTIVE) throw invalid();
+    if (key.expiresAt && key.expiresAt <= new Date()) throw invalid();
+
+    // Conditional update: the same key submitted twice at once counts once.
+    const claimed = await tx.accessKey.updateMany({
+      where: { id: key.id, status: AccessKeyStatus.ACTIVE },
+      data: { status: AccessKeyStatus.USED, usedAt: new Date() },
+    });
+    if (claimed.count === 0) throw invalid();
+
+    const subscription = await tx.subscription.findFirst({
+      where: { restaurantId },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!subscription) throw invalid();
+
+    const isPaid = key.type === AccessKeyType.ACTIVATION;
+    const runningUntil = isPaid ? subscription.currentPeriodEnd : subscription.trialEndsAt;
+    const from = runningUntil && runningUntil > new Date() ? runningUntil : new Date();
+    const until = new Date(from.getTime() + key.durationDays * DAY_MS);
+    await tx.subscription.update({
+      where: { id: subscription.id },
+      data: isPaid
+        ? {
+            status: SubscriptionStatus.ACTIVE,
+            currentPeriodStart: subscription.currentPeriodStart ?? new Date(),
+            currentPeriodEnd: until,
+          }
+        : { status: SubscriptionStatus.TRIAL, trialEndsAt: until },
+    });
   }
 }

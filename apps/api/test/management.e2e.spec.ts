@@ -198,6 +198,78 @@ describe('Restaurant and platform management (full API — QrioDine dev DB)', ()
       expect(JSON.stringify(data)).not.toMatch(/keyHash|passwordHash/);
     });
 
+    describe('licences', () => {
+      const status = async (cookie: string) =>
+        (await api.call('GET', '/licence', null, undefined, { cookie })).data;
+      const tables = (cookie: string, owner = b.owner) =>
+        api.call('GET', '/restaurants/me/tables', owner, undefined, { cookie });
+      const makeKey = async (fields: object) =>
+        (
+          await api.call('POST', `/admin/restaurants/${b.id}/access-keys`, api.admin, {
+            type: 'ACTIVATION',
+            durationDays: 30,
+            ...fields,
+          })
+        ).data.key;
+
+      it('opens the software only on an unlocked computer, for that restaurant', async () => {
+        expect((await tables('')).code).toBe('LICENCE_REQUIRED');
+        expect((await tables('qriodine_device=made-up')).code).toBe('LICENCE_REQUIRED');
+        expect((await status('')).state).toBe('none');
+        expect((await api.activate('QRIO-AAAAA-AAAAA-AAAAA-AAAAA')).status).toBe(422);
+
+        const pc = await api.activate(b.licenceKey.toLowerCase());
+        expect(pc.data).toMatchObject({ state: 'ok', restaurant: 'Café Test & Co.' });
+        expect((await tables(pc.cookie)).status).toBe(200);
+        expect((await tables(pc.cookie, a.owner)).code).toBe('LICENCE_OTHER_RESTAURANT');
+        // Asking again on the same computer takes no second place.
+        expect((await api.activate(b.licenceKey, pc.cookie)).cookie).toBe('');
+
+        const url = `/admin/restaurants/${b.id}`;
+        const { data } = await api.call('GET', url, api.admin);
+        expect(data.licensedDevices).toHaveLength(2);
+        expect(JSON.stringify(data)).not.toMatch(/tokenHash/);
+        const removed = `${url}/devices/${data.licensedDevices[0].id}`;
+        expect((await api.call('DELETE', removed, b.owner)).status).toBe(403);
+        expect((await api.call('DELETE', removed, api.admin)).status).toBe(204);
+        expect((await tables(pc.cookie)).code).toBe('LICENCE_REQUIRED');
+      });
+
+      it('gives the last place to one computer only', async () => {
+        const key = await makeKey({ maxDevices: 2 }); // one place is taken by the first computer
+        const both = await Promise.all([api.activate(key), api.activate(key)]);
+        expect(both.map((reply) => reply.status).sort()).not.toEqual([200, 200]);
+        expect((await api.activate(key)).status).toBe(403);
+        // A refused computer must not use up the key's days twice.
+        const { data } = await api.call('GET', `/admin/restaurants/${b.id}`, api.admin);
+        expect(data.licensedDevices).toHaveLength(2);
+      });
+
+      it('locks when the time is over, and a new key opens it again', async () => {
+        const set = (fields: object) =>
+          api.call('PATCH', `/admin/restaurants/${b.id}/subscription`, api.admin, fields);
+        const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+        const cookie = api.deviceCookie(b.owner);
+
+        await set({ status: 'ACTIVE', currentPeriodEnd: daysAgo(2) }); // within the days of grace
+        expect((await status(cookie)).state).toBe('ok');
+        await set({ currentPeriodEnd: daysAgo(4) });
+        expect((await status(cookie)).state).toBe('ended');
+        expect((await tables(cookie)).code).toBe('LICENCE_ENDED');
+        expect((await api.call('GET', `/public/qr/${b.token}`)).code).toBe('RESTAURANT_INACTIVE');
+        expect((await api.activate(b.licenceKey, cookie)).code).toBe('LICENCE_ENDED');
+
+        const renewed = await api.activate(await makeKey({}), cookie);
+        expect(renewed.data.state, renewed.message).toBe('ok');
+        expect((Date.parse(renewed.data.endsAt) - Date.now()) / 86_400_000).toBeCloseTo(30, 1);
+        expect((await tables(cookie)).status).toBe(200);
+
+        await set({ status: 'SUSPENDED' });
+        expect((await api.activate(await makeKey({}), cookie)).code).toBe('RESTAURANT_INACTIVE');
+        await set({ status: 'ACTIVE' });
+      });
+    });
+
     it('creates nothing when the owner’s email is taken', async () => {
       const name = `Copy ${randomUUID()}`;
       const reply = await api.call('POST', '/admin/restaurants', api.admin, {

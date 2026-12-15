@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   AccessKeyStatus,
+  AccessKeyType,
   OrderStatus,
   Prisma,
   RestaurantStaffRole,
@@ -15,6 +16,7 @@ import {
   unprocessable,
 } from '../../common/utils/errors.util';
 import { hashToken } from '../../common/utils/hash.util';
+import { endOfTerm } from '../../common/utils/licence.util';
 import { ACTIVE_RECORD_FILTER } from '../../database/base.repository';
 import { PrismaService } from '../../database/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -99,7 +101,7 @@ export class AdminService {
           id,
           name,
           status: subscription.status,
-          endsAt: endOf(subscription),
+          endsAt: endOfTerm(subscription),
         }))
         .filter(({ endsAt }) => endsAt && endsAt <= soon)
         .sort((a, b) => Number(a.endsAt) - Number(b.endsAt)),
@@ -140,7 +142,7 @@ export class AdminService {
       orders: _count.orders,
       status: subscription?.status ?? null,
       plan: subscription?.plan.name ?? null,
-      endsAt: subscription ? endOf(subscription) : null,
+      endsAt: subscription ? endOfTerm(subscription) : null,
     }));
   }
 
@@ -152,6 +154,11 @@ export class AdminService {
         accessKeys: {
           orderBy: { createdAt: 'desc' },
           omit: { keyHash: true },
+        },
+        licensedDevices: {
+          where: { removedAt: null },
+          orderBy: { activatedAt: 'desc' },
+          select: { id: true, name: true, activatedAt: true, lastSeenAt: true },
         },
         _count: {
           select: {
@@ -187,6 +194,7 @@ export class AdminService {
       );
     }
 
+    const licenceKey = plan.trialDays > 0 ? generateAccessKey() : null;
     const result = await this.prisma.$transaction(
       async (tx) => {
         const restaurant = await tx.restaurant.create({
@@ -202,9 +210,24 @@ export class AdminService {
               create: {
                 planId: plan.id,
                 status: SubscriptionStatus.TRIAL,
-                trialEndsAt: daysFromNow(plan.trialDays),
+                // With a trial, the clock starts when the licence key is first used.
+                trialEndsAt: licenceKey ? null : new Date(),
               },
             },
+            ...(licenceKey
+              ? {
+                  accessKeys: {
+                    create: {
+                      keyHash: hashToken(licenceKey),
+                      keyDisplay: maskAccessKey(licenceKey),
+                      type: AccessKeyType.TRIAL,
+                      status: AccessKeyStatus.ACTIVE,
+                      durationDays: plan.trialDays,
+                      createdById: userId,
+                    },
+                  },
+                }
+              : {}),
           },
         });
         for (let index = 0; index < dto.tableCount; index += 1) {
@@ -223,7 +246,7 @@ export class AdminService {
           RestaurantStaffRole.OWNER,
           dto.owner,
         );
-        return { id: restaurant.id, owner };
+        return { id: restaurant.id, owner, licenceKey };
       },
       { timeout: 30_000 },
     );
@@ -308,6 +331,19 @@ export class AdminService {
     });
   }
 
+  /** Locks the software on one computer or phone, which also frees its place. */
+  async removeDevice(userId: string, restaurantId: string, deviceId: string): Promise<void> {
+    const device = await this.prisma.licensedDevice.findFirst({
+      where: { id: deviceId, restaurantId, removedAt: null },
+    });
+    if (!device) throw notFound('Device');
+    await this.prisma.licensedDevice.update({
+      where: { id: deviceId },
+      data: { removedAt: new Date() },
+    });
+    await this.record(userId, 'admin.device_removed', restaurantId, { device: device.name });
+  }
+
   plans() {
     return this.prisma.subscriptionPlan.findMany({
       orderBy: [{ sortOrder: 'asc' }, { monthlyPrice: 'asc' }],
@@ -389,15 +425,4 @@ function toSlug(name: string): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 40);
   return slug || `restaurant-${randomBytes(4).toString('hex')}`;
-}
-
-/** When the current trial or paid period runs out, if it has an end. */
-function endOf(subscription: {
-  status: SubscriptionStatus;
-  trialEndsAt: Date | null;
-  currentPeriodEnd: Date | null;
-}): Date | null {
-  if (subscription.status === SubscriptionStatus.TRIAL) return subscription.trialEndsAt;
-  if (subscription.status === SubscriptionStatus.ACTIVE) return subscription.currentPeriodEnd;
-  return null;
 }

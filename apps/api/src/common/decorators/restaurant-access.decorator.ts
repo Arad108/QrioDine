@@ -1,6 +1,7 @@
 import { applyDecorators, UseGuards } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+import { LicenceGuard } from '../guards/licence.guard';
 import { RolesGuard } from '../guards/roles.guard';
 import { TenantGuard } from '../guards/tenant.guard';
 import { Roles } from './roles.decorator';
@@ -26,5 +27,5 @@ export const PlatformAccess = () =>
   applyDecorators(UseGuards(JwtAuthGuard, RolesGuard), Roles(UserRole.SUPER_ADMIN));
 
 function restaurantRoute(...roles: UserRole[]) {
-  return applyDecorators(UseGuards(JwtAuthGuard, RolesGuard, TenantGuard), Roles(...roles));
+  return applyDecorators(UseGuards(JwtAuthGuard, RolesGuard, TenantGuard, LicenceGuard), Roles(...roles));
 }

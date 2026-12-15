@@ -7,15 +7,10 @@ import {
   Post,
   Query,
   Res,
-  UseGuards,
 } from '@nestjs/common';
-import { UserRole } from '@prisma/client';
 import { CurrentTenant } from '../../common/decorators/current-tenant.decorator';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
-import { Roles } from '../../common/decorators/roles.decorator';
-import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../../common/guards/roles.guard';
-import { TenantGuard } from '../../common/guards/tenant.guard';
+import { OwnerOnly, RestaurantAccess } from '../../common/decorators/restaurant-access.decorator';
 import { QrDownloadDto } from './dto/qr-download.dto';
 import { QrCodesService } from './qr-codes.service';
 import { TableQr } from './qr-codes.types';
@@ -27,8 +22,7 @@ interface FileReply {
 
 /** Restaurant-side QR management. Staff can view and print; only owners can replace. */
 @Controller('restaurants/me/tables')
-@UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
-@Roles(UserRole.RESTAURANT_OWNER, UserRole.RESTAURANT_STAFF)
+@RestaurantAccess()
 export class TableQrController {
   constructor(private readonly qrCodesService: QrCodesService) {}
 
@@ -47,7 +41,7 @@ export class TableQrController {
 
   @Post(':tableId/regenerate-qr')
   @HttpCode(200)
-  @Roles(UserRole.RESTAURANT_OWNER)
+  @OwnerOnly()
   regenerate(
     @CurrentTenant() restaurantId: string,
     @CurrentUser() user: JwtPayload,
@@ -58,7 +52,7 @@ export class TableQrController {
 
   @Post(':tableId/revoke-qr')
   @HttpCode(200)
-  @Roles(UserRole.RESTAURANT_OWNER)
+  @OwnerOnly()
   revoke(
     @CurrentTenant() restaurantId: string,
     @CurrentUser() user: JwtPayload,

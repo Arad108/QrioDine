@@ -81,3 +81,9 @@ Migrations run when the new API starts, while the old one may still be serving. 
 - Apps: choose an earlier deployment in Vercel.
 - API: redeploy the previous image. Migrations are not undone, which is why they must work with the previous version.
 - Data: restore the host's backup. Try this once before the first restaurant goes live.
+
+## Windows program
+
+Once the dashboard has its public address, build the installer for it and give that file to restaurants: see [Licences and the Windows program](MANAGEMENT.md#licences-and-the-windows-program).
+
+Before updating a server that already has restaurants, make a licence key for each one: their dashboards ask for it after the update.

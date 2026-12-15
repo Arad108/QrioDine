@@ -7,20 +7,13 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { SubscriptionStatus } from '@prisma/client';
 import * as QRCode from 'qrcode';
 import { ErrorCode } from '../../common/constants/error-codes';
+import { licenceState } from '../../common/utils/licence.util';
 import { AuditService } from '../audit/audit.service';
 import { QrCodesRepository, TableWithActiveQr } from './qr-codes.repository';
 import { QrImageFormat, ResolvedQr, TableQr } from './qr-codes.types';
 import { generateQrToken, isQrTokenShaped } from './qr-token.util';
-
-/** A restaurant on one of these cannot take orders. */
-export const BLOCKED_SUBSCRIPTIONS: SubscriptionStatus[] = [
-  SubscriptionStatus.EXPIRED,
-  SubscriptionStatus.SUSPENDED,
-  SubscriptionStatus.CANCELLED,
-];
 
 @Injectable()
 export class QrCodesService {
@@ -62,12 +55,7 @@ export class QrCodesService {
         message: 'This table is not in service',
       });
     }
-    const subscription = restaurant.subscriptions[0]?.status;
-    if (
-      !restaurant.isActive ||
-      restaurant.deletedAt ||
-      (subscription && BLOCKED_SUBSCRIPTIONS.includes(subscription))
-    ) {
+    if (licenceState(restaurant, restaurant.subscriptions[0]) !== 'ok') {
       throw new ServiceUnavailableException({
         code: ErrorCode.RESTAURANT_INACTIVE,
         message: 'This restaurant is not available right now',

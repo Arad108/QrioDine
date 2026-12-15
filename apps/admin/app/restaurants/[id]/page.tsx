@@ -9,6 +9,7 @@ import {
   Card,
   Form,
   formatDate,
+  formatDateTime,
   formatNumber,
   humanize,
   Loaded,
@@ -28,7 +29,7 @@ import {
 } from '@qriodine/ui/portal';
 import { ActivityList } from '@/components/ActivityList';
 import { restaurantAppUrl } from '@/lib/config';
-import { AccessKey, Plan, RestaurantDetail, STATUS, SubscriptionStatus } from '@/lib/types';
+import { AccessKey, Device, Plan, RestaurantDetail, STATUS, SubscriptionStatus } from '@/lib/types';
 
 export default function RestaurantPage() {
   const { id } = useParams<{ id: string }>();
@@ -86,6 +87,7 @@ export default function RestaurantPage() {
               )}
             </section>
             <AccessKeys keys={restaurant.accessKeys} url={url} onSaved={source.reload} />
+            <Devices devices={restaurant.licensedDevices} url={url} onSaved={source.reload} />
             <section>
               <h2 className="mb-3 font-heading text-lg font-semibold">Recent activity</h2>
               {/* The key loads it again after each change made above. */}
@@ -261,9 +263,9 @@ function AccessKeys({
     <section>
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-heading text-lg font-semibold">Access keys</h2>
+          <h2 className="font-heading text-lg font-semibold">Licence keys</h2>
           <p className="text-sm text-[var(--color-soft-gray)]">
-            After a restaurant pays you, give it a key. Its owner enters the key under Settings.
+            After a restaurant pays you, give it a key. It opens the QrioDine software and adds the days.
           </p>
         </div>
         <Button size="sm" variant="secondary" className="shrink-0" onClick={() => setIsAdding(true)}>
@@ -271,13 +273,14 @@ function AccessKeys({
         </Button>
       </div>
       {keys.length > 0 && (
-        <Table head={['Key', 'For', 'Status', 'Made', 'Note', '']}>
+        <Table head={['Key', 'For', 'Devices', 'Status', 'Made', 'Note', '']}>
           {keys.map((key) => (
             <tr key={key.id}>
               <td className="whitespace-nowrap font-mono">{key.keyDisplay}</td>
               <td className="whitespace-nowrap">
                 {key.durationDays} days {key.type === 'ACTIVATION' ? 'paid' : 'trial'}
               </td>
+              <td className="whitespace-nowrap">Up to {key.maxDevices}</td>
               <td>
                 <Badge tone={key.status === 'ACTIVE' ? 'good' : 'neutral'}>
                   {key.status === 'ACTIVE' ? 'Not used yet' : humanize(key.status)}
@@ -317,6 +320,61 @@ function AccessKeys({
   );
 }
 
+function Devices({
+  devices,
+  url,
+  onSaved,
+}: {
+  devices: Device[];
+  url: string;
+  onSaved: () => Promise<void>;
+}) {
+  const { api } = useSession();
+  const { confirm } = useFeedback();
+  const { run, busy } = useAction();
+  return (
+    <section>
+      <h2 className="mb-3 font-heading text-lg font-semibold">Devices using the software</h2>
+      {devices.length === 0 ? (
+        <p className="text-sm text-[var(--color-soft-gray)]">
+          None yet. A device appears here once a licence key is entered on it.
+        </p>
+      ) : (
+        <Table head={['Device', 'Activated', 'Last opened', '']}>
+          {devices.map(({ id, name, activatedAt, lastSeenAt }) => (
+            <tr key={id}>
+              <td>{name}</td>
+              <td className="whitespace-nowrap">{formatDate(activatedAt)}</td>
+              <td className="whitespace-nowrap">{formatDateTime(lastSeenAt)}</td>
+              <td className="text-right">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={async () => {
+                    const isSure = await confirm({
+                      title: `Remove ${name}?`,
+                      text: 'QrioDine locks on that device at once. It needs a licence key to open again.',
+                      action: 'Remove device',
+                    });
+                    if (!isSure) return;
+                    await run(async () => {
+                      await api.delete(`${url}/devices/${id}`);
+                      await onSaved();
+                    }, 'Device removed');
+                  }}
+                >
+                  Remove
+                </Button>
+              </td>
+            </tr>
+          ))}
+        </Table>
+      )}
+    </section>
+  );
+}
+
 function AddKey({
   url,
   onClose,
@@ -327,13 +385,13 @@ function AddKey({
   onSaved: () => Promise<void>;
 }) {
   const { api } = useSession();
-  const [form, setForm] = useState({ type: 'ACTIVATION', durationDays: '30', notes: '' });
+  const [form, setForm] = useState({ type: 'ACTIVATION', durationDays: '30', maxDevices: '5', notes: '' });
   const [key, setKey] = useState<string | null>(null);
   return (
-    <Modal title="Make an access key" onClose={onClose}>
+    <Modal title="Make a licence key" onClose={onClose}>
       {key ? (
         <>
-          <SecretOnce label="Access key" value={key} />
+          <SecretOnce label="Licence key" value={key} />
           <Button className="mt-5 w-full" onClick={onClose}>
             Done
           </Button>
@@ -346,6 +404,7 @@ function AddKey({
             const made = await api.post<{ key: string }>(`${url}/access-keys`, {
               ...form,
               durationDays: Number(form.durationDays),
+              maxDevices: Number(form.maxDevices),
             });
             setKey(made.key);
             await onSaved();
@@ -371,6 +430,16 @@ function AddKey({
               onChange={(event) => setForm({ ...form, durationDays: event.target.value })}
             />
           </div>
+          <TextField
+            label="Devices"
+            type="number"
+            min={1}
+            max={500}
+            required
+            hint="How many computers and phones the restaurant may use in all."
+            value={form.maxDevices}
+            onChange={(event) => setForm({ ...form, maxDevices: event.target.value })}
+          />
           <TextField
             label="Note for yourself (optional)"
             placeholder="How and when they paid"

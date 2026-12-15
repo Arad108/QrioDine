@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Button } from '@qriodine/ui';
@@ -17,6 +17,7 @@ import {
 import { demoSignIn } from '@/lib/config';
 import { LiveOrdersProvider, useLiveOrders } from '@/lib/live-orders';
 import { ME, Restaurant } from '@/lib/types';
+import { LicenceGate, useLicence } from './LicenceGate';
 
 const RestaurantContext = createContext<{ restaurant: Restaurant; reload: () => Promise<void> } | null>(
   null,
@@ -28,13 +29,27 @@ export function useRestaurant() {
   return context;
 }
 
+/** True when a QrioDine admin came here from the admin panel. They need no licence. */
+const isAdminVisit = () =>
+  new URLSearchParams(window.location.search).has('restaurant') ||
+  sessionStorage.getItem(CHOSEN) !== null;
+
 export function RestaurantApp({ children }: { children: React.ReactNode }) {
+  // Only the browser knows, so the first render waits for it.
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+  useEffect(() => setIsAdmin(isAdminVisit()), []);
+  if (isAdmin === null) return null;
+  const app = <SignedIn>{children}</SignedIn>;
+  return isAdmin ? app : <LicenceGate>{app}</LicenceGate>;
+}
+
+function SignedIn({ children }: { children: React.ReactNode }) {
   return (
     <SessionGate
       portal="restaurant"
       roles={['RESTAURANT_OWNER', 'RESTAURANT_STAFF', 'SUPER_ADMIN']}
       signIn={{
-        title: 'Restaurant dashboard',
+        title: 'Sign in',
         demoEmail: demoSignIn.email,
         demoPassword: demoSignIn.password,
         forgotPasswordHref: '/forgot-password',
@@ -116,11 +131,17 @@ function RestaurantPicker({ onChoose }: { onChoose: (id: string) => void }) {
 }
 
 function Dashboard({ onLeave, children }: { onLeave?: () => void; children: React.ReactNode }) {
+  const { signOut } = useSession();
   const source = useLoad<Restaurant>(ME);
   if (!source.data) {
     return (
       <Centered>
         <Loaded source={source}>{() => null}</Loaded>
+        {source.error && (
+          <Button className="mx-auto mt-5 flex" variant="ghost" onClick={() => void signOut()}>
+            Sign out
+          </Button>
+        )}
       </Centered>
     );
   }
@@ -176,12 +197,31 @@ function Frame({ onLeave, children }: { onLeave?: () => void; children: React.Re
       {isOff && (
         <div className="px-4 pt-5 sm:px-8">
           <Notice tone="bad">
-            Your QrioDine plan is not active, so guests cannot open the menu. Enter an access key in
-            Settings or contact QrioDine.
+            This restaurant’s licence is not active, so guests cannot open the menu.
           </Notice>
         </div>
       )}
+      <EndsSoon />
       {children}
     </Shell>
+  );
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function EndsSoon() {
+  const endsAt = useLicence()?.endsAt;
+  if (!endsAt) return null;
+  const days = Math.ceil((Date.parse(endsAt) - Date.now()) / DAY_MS);
+  if (days > 7) return null;
+  return (
+    <div className="px-4 pt-5 sm:px-8">
+      <Notice tone={days > 0 ? 'warn' : 'bad'}>
+        {days > 0
+          ? `Your QrioDine licence ends in ${days} ${days === 1 ? 'day' : 'days'}. `
+          : 'Your QrioDine licence has ended and this program will lock soon. '}
+        Ask QrioDine for a new key. The owner enters it under Settings.
+      </Notice>
+    </div>
   );
 }

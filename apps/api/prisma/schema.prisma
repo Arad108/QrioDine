@@ -216,6 +216,7 @@ model Restaurant {
   staff            RestaurantStaff[]
   subscriptions    Subscription[]
   accessKeys       AccessKey[]
+  licensedDevices LicensedDevice[]
   tables           RestaurantTable[]
   qrCodes          QrCode[]
   menuCategories   MenuCategory[]
@@ -355,6 +356,8 @@ model AccessKey {
   status       AccessKeyStatus
   /// Days of service the key grants when redeemed.
   durationDays Int             @default(30) @map("duration_days")
+  /// How many computers and phones may be activated with it.
+  maxDevices   Int             @default(5) @map("max_devices")
   expiresAt    DateTime?       @map("expires_at") @db.Timestamptz(6)
   usedAt       DateTime?       @map("used_at") @db.Timestamptz(6)
   createdById  String          @map("created_by") @db.Uuid
@@ -366,6 +369,22 @@ model AccessKey {
   createdBy  User       @relation("AccessKeyCreatedBy", fields: [createdById], references: [id])
 
   @@map("access_keys")
+}
+
+/// A computer or phone unlocked with a licence key. It carries a secret cookie; only the hash is here.
+model LicensedDevice {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId String    @map("restaurant_id") @db.Uuid
+  name         String    @db.VarChar(100)
+  tokenHash    String    @unique @map("token_hash") @db.VarChar(64)
+  activatedAt  DateTime  @default(now()) @map("activated_at") @db.Timestamptz(6)
+  lastSeenAt   DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  removedAt    DateTime? @map("removed_at") @db.Timestamptz(6)
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+
+  @@index([restaurantId], map: "idx_licensed_devices_restaurant_id")
+  @@map("licensed_devices")
 }
 
 // ─── Tables & QR ─────────────────────────────────────────────────────────────

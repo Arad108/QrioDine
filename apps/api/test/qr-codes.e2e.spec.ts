@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
+import fastifyCookie from '@fastify/cookie';
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -19,6 +20,7 @@ import { DatabaseModule } from '../src/database/database.module';
 import { PrismaService } from '../src/database/prisma.service';
 import { AuthModule } from '../src/modules/auth/auth.module';
 import { QrCodesModule } from '../src/modules/qr-codes/qr-codes.module';
+import { hashToken } from '../src/common/utils/hash.util';
 import { generateQrToken, isQrTokenShaped } from '../src/modules/qr-codes/qr-token.util';
 
 describe('QR token format', () => {
@@ -73,6 +75,7 @@ describe('QR codes (integration — QrioDine dev DB)', () => {
     }).compile();
 
     app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
+    await app.register(fastifyCookie);
     app.useGlobalPipes(
       new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
     );
@@ -96,6 +99,7 @@ describe('QR codes (integration — QrioDine dev DB)', () => {
           slug: `qr-test-${randomUUID()}`,
           settings: { create: { primaryColor: '#123456' } },
           subscriptions: { create: { planId: plan.id, status: SubscriptionStatus.TRIAL } },
+          licensedDevices: { create: { name: 'Test PC', tokenHash: hashToken(`device-${id}`) } },
           menuCategories: { create: { name: `${name} mains` } },
         },
       });
@@ -131,6 +135,7 @@ describe('QR codes (integration — QrioDine dev DB)', () => {
     await prisma.menuItem.deleteMany({ where: mine });
     await prisma.menuCategory.deleteMany({ where: mine });
     await prisma.subscription.deleteMany({ where: mine });
+    await prisma.licensedDevice.deleteMany({ where: mine });
     await prisma.restaurantSettings.deleteMany({ where: mine });
     await prisma.restaurant.deleteMany({ where: { id: { in: [restaurantA, restaurantB] } } });
     await app.close();
@@ -151,7 +156,12 @@ describe('QR codes (integration — QrioDine dev DB)', () => {
       url: `/api/v1${path}`,
       headers: {
         'x-forwarded-for': `10.0.0.${clientIp}`,
-        ...(token ? { authorization: `Bearer ${token}` } : {}),
+        ...(token
+          ? {
+              authorization: `Bearer ${token}`,
+              cookie: `qriodine_device=device-${jwt.decode(token).restaurantId}`,
+            }
+          : {}),
       },
     });
   const regenerate = async (): Promise<{ token: string; url: string }> => {

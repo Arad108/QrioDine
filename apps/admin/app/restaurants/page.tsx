@@ -108,7 +108,12 @@ function AddRestaurant({ onClose }: { onClose: () => void }) {
     email: '',
     phone: '',
   });
-  const [made, setMade] = useState<{ id: string; owner: Credentials } | null>(null);
+  const [made, setMade] = useState<{
+    id: string;
+    owner: Credentials;
+    /** Null when the plan has no trial: then make a paid key first. */
+    licenceKey: string | null;
+  } | null>(null);
   const planId = form.planId || open[0]?.id || '';
   const field = (name: keyof typeof form) => ({
     value: form[name],
@@ -120,6 +125,7 @@ function AddRestaurant({ onClose }: { onClose: () => void }) {
     return (
       <CredentialsDialog
         credentials={made.owner}
+        licenceKey={made.licenceKey}
         onClose={() => router.push(`/restaurants/${made.id}`)}
       />
     );
