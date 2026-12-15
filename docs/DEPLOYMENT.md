@@ -1,6 +1,6 @@
 # Putting QrioDine on the internet
 
-> Nothing but the marketing website is hosted yet. The container file has not been built on a real host; expect to check its first build log.
+> A test copy runs on free plans, built from the `feat/qr-experience` branch: API, database and Redis on Render; the apps on Vercel at `qriodine-menu`, `qriodine-dashboard` and `qriodine-admin` (`.vercel.app`). It is not for real guests until the paid plans are on.
 
 ## What runs where
 
@@ -21,7 +21,7 @@ The quick way for steps 1 and 2: on Render choose **New > Blueprint** and pick t
 
 1. **Database and Redis.** Create both and copy their connection addresses. If the host offers a "pooled" and a "direct" PostgreSQL address, use the direct one, because migrations need it.
 2. **API.** Deploy `apps/api/Dockerfile` with the settings below. It updates the database and then starts. Health check: `/health/ready`.
-3. **Apps.** Create the three Vercel projects and set their variables. They are read at build time, so deploy again after changing one.
+3. **Apps.** Create the three Vercel projects and set their variables. They are read at build time, so deploy again after changing one. Vercel creates a project from `main`; if the code is on another branch, set it under Settings > Environments > Production and push once.
 4. **First admin.** In a terminal on the API host, run the command below and save the password it shows.
    ```bash
    node --import tsx prisma/create-admin.ts you@example.com
