@@ -26,7 +26,7 @@ The quick way for steps 1 and 2: on Render choose **New > Blueprint** and pick t
    ```bash
    node --import tsx prisma/create-admin.ts you@example.com
    ```
-   No terminal on your plan? Set `FIRST_ADMIN_EMAIL` on the API instead. It makes the first admin at the next start and writes the password to the log once. Sign in, change the password, then remove the setting.
+   No terminal on your plan? Set `FIRST_ADMIN_EMAIL` on the API instead. It makes the first admin and writes a new password to the log at each start, until an admin has signed in. Use the newest one (search the log for `Password`), change it after signing in, then remove the setting.
 5. **Plan.** Sign in to the admin app and add at least one plan.
 6. **Restaurants.** Add one in the admin app, or import a prepared folder (below).
 7. **QR codes.** In the restaurant's dashboard open Tables & QR and print them. Codes made on a developer's computer do not work: they contain `localhost`.

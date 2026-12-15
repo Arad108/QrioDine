@@ -16,9 +16,13 @@ async function main(): Promise<void> {
 
   const prisma = new PrismaClient();
   try {
-    // For use at every server start: never touches a platform that already has an admin.
-    if (args.includes('--if-none')) {
-      if (await prisma.user.findFirst({ where: { role: UserRole.SUPER_ADMIN } })) return;
+    // For use at every server start: does nothing once an admin has signed in. Until then each
+    // start gives a new password, because a host can lose the log lines that showed the last one.
+    if (args.includes('--until-used')) {
+      const used = await prisma.user.findFirst({
+        where: { role: UserRole.SUPER_ADMIN, lastLoginAt: { not: null } },
+      });
+      if (used) return;
     }
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing && existing.role !== UserRole.SUPER_ADMIN) {

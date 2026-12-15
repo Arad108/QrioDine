@@ -17,6 +17,6 @@ ENV NODE_ENV=production PORT=3103
 EXPOSE 3103
 USER node
 # Migrations first. Prisma takes a lock, so several instances may start together.
-# FIRST_ADMIN_EMAIL is for hosts without a terminal: it makes one admin if there is none yet, and
-# writes the password to the log once.
-CMD ["sh", "-c", "node node_modules/prisma/build/index.js migrate deploy && { [ -z \"$FIRST_ADMIN_EMAIL\" ] || node --import tsx prisma/create-admin.ts \"$FIRST_ADMIN_EMAIL\" --if-none || true; } && exec node dist/main.js"]
+# FIRST_ADMIN_EMAIL is for hosts without a terminal: it makes the first admin and writes a
+# new password to the log at each start, until an admin has signed in.
+CMD ["sh", "-c", "node node_modules/prisma/build/index.js migrate deploy && { [ -z \"$FIRST_ADMIN_EMAIL\" ] || node --import tsx prisma/create-admin.ts \"$FIRST_ADMIN_EMAIL\" --until-used || true; } && exec node dist/main.js"]

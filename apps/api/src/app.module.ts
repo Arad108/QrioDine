@@ -42,7 +42,8 @@ import { AdminModule } from './modules/admin/admin.module';
           process.env.NODE_ENV !== 'production'
             ? { target: 'pino-pretty', options: { singleLine: true } }
             : undefined,
-        autoLogging: true,
+        // Hosts ask for the health pages every few seconds, which would bury everything else.
+        autoLogging: { ignore: (req) => req.url?.startsWith('/health') ?? false },
         // Anyone with one of these could act as that person.
         redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
       },
