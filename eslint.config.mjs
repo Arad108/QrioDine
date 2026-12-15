@@ -6,7 +6,7 @@ export default tseslint.config(
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    ignores: ['**/dist/**', '**/.next/**', '**/node_modules/**', '**/.turbo/**'],
+    ignores: ['**/dist/**', '**/next-env.d.ts', '**/.next/**', '**/node_modules/**', '**/.turbo/**'],
   },
   {
     languageOptions: {

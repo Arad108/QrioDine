@@ -5,6 +5,7 @@
 @tailwind utilities;
 
 :root {
+  color-scheme: dark; /* date pickers, scrollbars and lists in dark colours */
   /* Brand Guide — exact values */
   --color-midnight-navy: #081620;
   --color-deep-navy: #0D2533;

@@ -2,9 +2,11 @@
 // so they are left out of production bundles.
 const isDevelopment = process.env.NODE_ENV === 'development';
 
-export const portalConfig = {
-  apiUrl: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3103',
-  websiteUrl: process.env.NEXT_PUBLIC_WEBSITE_URL ?? 'http://localhost:3104',
-  defaultEmail: process.env.NEXT_PUBLIC_DEMO_ADMIN_EMAIL ?? (isDevelopment ? 'admin@qriodine.dev' : ''),
-  defaultPassword: process.env.NEXT_PUBLIC_DEMO_ADMIN_PASSWORD ?? (isDevelopment ? 'DevOnly_ChangeMe_2026!' : ''),
+export const demoSignIn = {
+  email: isDevelopment ? 'admin@qriodine.dev' : '',
+  password: isDevelopment ? 'DevOnly_ChangeMe_2026!' : '',
 };
+
+export const restaurantAppUrl = (
+  process.env.NEXT_PUBLIC_RESTAURANT_APP_URL ?? 'http://localhost:3101'
+).replace(/\/+$/, '');

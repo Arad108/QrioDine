@@ -1,9 +1,12 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Restaurant Login — QrioDine',
+  title: 'QrioDine restaurant dashboard',
+  icons: { icon: '/images/brand/qriodine-mark.png' },
 };
+
+export const viewport: Viewport = { themeColor: '#081620' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
