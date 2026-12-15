@@ -59,6 +59,14 @@ export interface Device {
   lastSeenAt: string;
 }
 
+export interface TableQr {
+  tableId: string;
+  tableName: string;
+  isActive: boolean;
+  qrEnabled: boolean;
+  qr: { url: string } | null;
+}
+
 export interface RestaurantDetail {
   id: string;
   name: string;

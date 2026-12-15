@@ -11,5 +11,7 @@ export default defineConfig({
     globals: false,
     environment: 'node',
     include: ['test/**/*.spec.ts'],
+    // Several files sign in as the same seeded owner and would end each other's sessions.
+    fileParallelism: false,
   },
 });

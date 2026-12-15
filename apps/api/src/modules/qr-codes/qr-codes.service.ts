@@ -55,6 +55,12 @@ export class QrCodesService {
         message: 'This table is not in service',
       });
     }
+    if (!table.qrEnabled) {
+      throw new ServiceUnavailableException({
+        code: ErrorCode.QR_OFF,
+        message: 'Ordering from this QR code is switched off. Please ask a member of staff.',
+      });
+    }
     if (licenceState(restaurant, restaurant.subscriptions[0]) !== 'ok') {
       throw new ServiceUnavailableException({
         code: ErrorCode.RESTAURANT_INACTIVE,
@@ -95,6 +101,25 @@ export class QrCodesService {
     const table = await this.repository.findTable(restaurantId, tableId);
     if (!table) throw this.tableNotFound();
     return this.toTableQr(table);
+  }
+
+  /** Turns the codes of some or all tables off or on. The printed codes stay the same. */
+  async setEnabled(
+    restaurantId: string,
+    userId: string,
+    enabled: boolean,
+    tableIds?: string[],
+  ): Promise<TableQr[]> {
+    const changed = await this.repository.setQrEnabled(restaurantId, enabled, tableIds);
+    if (changed.length > 0) {
+      await this.auditService.record({
+        restaurantId,
+        userId,
+        action: enabled ? 'qr.turned_on' : 'qr.turned_off',
+        newValue: { tables: changed },
+      });
+    }
+    return this.listTables(restaurantId);
   }
 
   /** Issues a new QR and kills the old one, so a lost or copied card stops working. */
@@ -148,6 +173,7 @@ export class QrCodesService {
       tableName: table.name,
       capacity: table.capacity,
       isActive: table.isActive,
+      qrEnabled: table.qrEnabled,
       qr: qr ? { token: qr.token, url: this.buildUrl(qr.token), generatedAt: qr.generatedAt } : null,
     };
   }

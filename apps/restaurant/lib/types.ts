@@ -99,6 +99,7 @@ export interface TableRow {
   tableName: string;
   capacity: number | null;
   isActive: boolean;
+  qrEnabled: boolean;
   qr: { token: string; url: string; generatedAt: string } | null;
 }
 

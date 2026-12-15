@@ -25,6 +25,8 @@ import {
   SearchDto,
   UpdateSubscriptionDto,
 } from './admin.dto';
+import { QrSwitchDto } from '../qr-codes/dto/qr-switch.dto';
+import { QrCodesService } from '../qr-codes/qr-codes.service';
 import { AdminService } from './admin.service';
 
 const { OWNER, STAFF } = RestaurantStaffRole;
@@ -35,6 +37,7 @@ export class AdminController {
   constructor(
     private readonly admin: AdminService,
     private readonly staff: StaffService,
+    private readonly qrCodes: QrCodesService,
   ) {}
 
   @Get('overview')
@@ -113,6 +116,20 @@ export class AdminController {
     @Body() dto: CreateAccessKeyDto,
   ) {
     return this.admin.createAccessKey(user.sub, id, dto);
+  }
+
+  @Get('restaurants/:id/tables')
+  tables(@Param('id', ParseUUIDPipe) id: string) {
+    return this.qrCodes.listTables(id);
+  }
+
+  @Put('restaurants/:id/tables/qr-enabled')
+  setQrEnabled(
+    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: QrSwitchDto,
+  ) {
+    return this.qrCodes.setEnabled(id, user.sub, dto.enabled, dto.tableIds);
   }
 
   @Delete('restaurants/:id/devices/:deviceId')

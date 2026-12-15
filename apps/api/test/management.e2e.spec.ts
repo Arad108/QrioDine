@@ -198,6 +198,39 @@ describe('Restaurant and platform management (full API — QrioDine dev DB)', ()
       expect(JSON.stringify(data)).not.toMatch(/keyHash|passwordHash/);
     });
 
+    it('lets admin, owner and staff switch QR codes off and on', async () => {
+      const scan = async () => (await api.call('GET', `/public/qr/${b.token}`)).code ?? 'ok';
+      const mine = '/restaurants/me/tables/qr-enabled';
+      const admin = `/admin/restaurants/${b.id}/tables`;
+      const made = await api.call('POST', '/restaurants/me/staff', b.owner, {
+        email: `qr-${randomUUID()}@test.local`,
+        firstName: 'Waiter',
+      });
+      const staff = (
+        await api.call('POST', '/auth/login', null, {
+          email: made.data.email,
+          password: made.data.temporaryPassword,
+        })
+      ).data.accessToken;
+
+      const { data: tables } = await api.call('GET', '/restaurants/me/tables', b.owner);
+      const { tableId } = tables.find(({ qr }: { qr: { token: string } }) => qr.token === b.token);
+      const off = await api.call('PUT', mine, staff, { enabled: false, tableIds: [tableId] });
+      expect(off.data.filter((t: { qrEnabled: boolean }) => !t.qrEnabled)).toHaveLength(1);
+      expect(await scan()).toBe('QR_OFF');
+      await api.call('PUT', mine, b.owner, { enabled: true });
+      expect(await scan()).toBe('ok'); // the same printed code works again
+      await api.call('PUT', `${admin}/qr-enabled`, api.admin, { enabled: false });
+      expect(await scan()).toBe('QR_OFF');
+
+      // Another restaurant can neither reach these tables nor use the admin address.
+      await api.call('PUT', mine, a.owner, { enabled: true, tableIds: [tableId] });
+      expect(await scan()).toBe('QR_OFF');
+      expect((await api.call('PUT', `${admin}/qr-enabled`, a.owner, { enabled: true })).status).toBe(403);
+      await api.call('PUT', `${admin}/qr-enabled`, api.admin, { enabled: true });
+      expect(await scan()).toBe('ok');
+    });
+
     describe('licences', () => {
       const status = async (cookie: string) =>
         (await api.call('GET', '/licence', null, undefined, { cookie })).data;

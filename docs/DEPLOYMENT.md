@@ -17,6 +17,8 @@ Phones only talk to the three apps. Each app passes `/api/v1` on to the API, so 
 
 ## Steps
 
+The quick way for steps 1 and 2: on Render choose **New > Blueprint** and pick this repository. [`render.yaml`](../render.yaml) makes the API, database and Redis, and generates the two secrets. It has not been run yet.
+
 1. **Database and Redis.** Create both and copy their connection addresses. If the host offers a "pooled" and a "direct" PostgreSQL address, use the direct one, because migrations need it.
 2. **API.** Deploy `apps/api/Dockerfile` with the settings below. It updates the database and then starts. Health check: `/health/ready`.
 3. **Apps.** Create the three Vercel projects and set their variables. They are read at build time, so deploy again after changing one.
@@ -37,7 +39,7 @@ Never run the development seed (`db:seed`) on the live database. It refuses, bec
 |---|---|
 | `DATABASE_URL`, `REDIS_URL` | From step 1 |
 | `JWT_SECRET` | 64 random hex characters |
-| `ENCRYPTION_KEY` | Another 64 random hex characters. Keep a copy: without it, restaurants must enter their Razorpay keys again |
+| `ENCRYPTION_KEY` | Another 64 random hex characters (or 32 bytes as base64). Keep a copy: without it, restaurants must enter their Razorpay keys again |
 | `CUSTOMER_APP_URL`, `RESTAURANT_APP_URL`, `ADMIN_APP_URL` | The public `https://` addresses. Table QR codes open the first one, so decide on the final domain before printing |
 | `RESEND_API_KEY`, `EMAIL_FROM` | For password reset emails. Without them, reset passwords from the admin or staff screen |
 

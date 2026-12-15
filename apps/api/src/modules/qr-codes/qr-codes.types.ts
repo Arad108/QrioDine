@@ -29,6 +29,8 @@ export interface TableQr {
   tableName: string;
   capacity: number | null;
   isActive: boolean;
+  /** Off: guests cannot use the code until somebody turns it on again. */
+  qrEnabled: boolean;
   /** Null when the table has no live QR. */
   qr: { token: string; url: string; generatedAt: Date } | null;
 }

@@ -57,6 +57,7 @@ Restaurants use QrioDine as a program, [`apps/desktop`](../apps/desktop). It sho
 
 - The dashboard warns 7 days before the end. Three days after it, the program locks and the QR codes stop serving guests. Nothing is deleted; a new key opens everything again.
 - Suspending a restaurant locks it at once, and a key cannot undo that.
+- QR codes can be switched off and on, one or all, by the admin, the owner and staff. The printed code stays the same, and staff can still take orders for the table.
 - **Devices using the software** on a restaurant's admin page lists every unlocked device. Remove a lost or sold one there.
 - The server checks the licence on every dashboard request (`LicenceGuard`), so copying the program does not help anyone. Only hashes of keys and device secrets are stored.
 - Platform admins opening a restaurant's dashboard need no licence.

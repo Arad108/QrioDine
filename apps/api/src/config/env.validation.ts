@@ -54,7 +54,9 @@ export class EnvironmentVariables {
   ADMIN_APP_URL?: string;
 
   @IsOptional()
-  @Matches(/^[0-9a-f]{64}$/i, { message: 'ENCRYPTION_KEY must be 64 hexadecimal characters' })
+  @Matches(/^([0-9a-f]{64}|[A-Za-z0-9+/]{43}=)$/i, {
+    message: 'ENCRYPTION_KEY must be 32 random bytes as 64 hexadecimal characters or as base64',
+  })
   ENCRYPTION_KEY?: string;
 }
 

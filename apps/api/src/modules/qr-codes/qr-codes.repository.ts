@@ -57,6 +57,24 @@ export class QrCodesRepository extends BaseRepository {
     })) as TableWithActiveQr | null;
   }
 
+  /** Returns the names of the tables that were changed. */
+  async setQrEnabled(
+    restaurantId: string,
+    qrEnabled: boolean,
+    tableIds?: string[],
+  ): Promise<string[]> {
+    const changed = await this.prisma.restaurantTable.updateManyAndReturn({
+      where: this.buildTenantWhere(restaurantId, {
+        ...ACTIVE_RECORD_FILTER,
+        qrEnabled: !qrEnabled,
+        ...(tableIds ? { id: { in: tableIds } } : {}),
+      }),
+      data: { qrEnabled },
+      select: { name: true },
+    });
+    return changed.map(({ name }) => name);
+  }
+
   /**
    * Revokes the table's live QR and, when `newToken` is given, issues a replacement.
    * The row lock serialises concurrent calls for one table. Returns false if the

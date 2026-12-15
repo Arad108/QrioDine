@@ -29,7 +29,7 @@ import {
 } from '@qriodine/ui/portal';
 import { ActivityList } from '@/components/ActivityList';
 import { restaurantAppUrl } from '@/lib/config';
-import { AccessKey, Device, Plan, RestaurantDetail, STATUS, SubscriptionStatus } from '@/lib/types';
+import { AccessKey, Device, Plan, RestaurantDetail, STATUS, SubscriptionStatus, TableQr } from '@/lib/types';
 
 export default function RestaurantPage() {
   const { id } = useParams<{ id: string }>();
@@ -86,6 +86,7 @@ export default function RestaurantPage() {
                 />
               )}
             </section>
+            <QrCodes url={url} />
             <AccessKeys keys={restaurant.accessKeys} url={url} onSaved={source.reload} />
             <Devices devices={restaurant.licensedDevices} url={url} onSaved={source.reload} />
             <section>
@@ -316,6 +317,89 @@ function AccessKeys({
         </Table>
       )}
       {isAdding && <AddKey url={url} onClose={() => setIsAdding(false)} onSaved={onSaved} />}
+    </section>
+  );
+}
+
+function QrCodes({ url }: { url: string }) {
+  const { api } = useSession();
+  const { confirm } = useFeedback();
+  const { run, busy } = useAction();
+  const source = useLoad<TableQr[]>(`${url}/tables`);
+  const isAnyOn = source.data?.some(({ qrEnabled }) => qrEnabled) ?? false;
+  const change = (enabled: boolean, tableIds?: string[]) =>
+    run(async () => {
+      await api.put(`${url}/tables/qr-enabled`, { enabled, tableIds });
+      await source.reload();
+    }, enabled ? 'QR on' : 'QR off');
+  const turnAllOff = async () => {
+    const isSure = await confirm({
+      title: 'Turn off every QR code?',
+      text: 'Guests of this restaurant cannot open the menu or order until the codes are turned on again.',
+      action: 'Turn all off',
+    });
+    if (isSure) await change(false);
+  };
+
+  return (
+    <section>
+      <div className="mb-3 flex items-end justify-between gap-3">
+        <div>
+          <h2 className="font-heading text-lg font-semibold">QR codes</h2>
+          <p className="text-sm text-[var(--color-soft-gray)]">
+            The owner and staff can switch these too. To keep a restaurant off, turn off “Restaurant
+            is on” above.
+          </p>
+        </div>
+        {(source.data?.length ?? 0) > 0 && (
+          <Button
+            size="sm"
+            variant="secondary"
+            className="shrink-0"
+            disabled={busy}
+            onClick={() => void (isAnyOn ? turnAllOff() : change(true))}
+          >
+            {isAnyOn ? 'Turn all off' : 'Turn all on'}
+          </Button>
+        )}
+      </div>
+      <Loaded source={source}>
+        {(tables) =>
+          tables.length === 0 ? (
+            <p className="text-sm text-[var(--color-soft-gray)]">No tables yet.</p>
+          ) : (
+            <Table head={['Table', 'QR code', '']}>
+              {tables.map(({ tableId, tableName, isActive, qrEnabled, qr }) => (
+                <tr key={tableId}>
+                  <td>{tableName}</td>
+                  <td>
+                    {!qr ? (
+                      <Badge tone="warn">None</Badge>
+                    ) : !isActive ? (
+                      <Badge tone="bad">Table closed</Badge>
+                    ) : (
+                      <Badge tone={qrEnabled ? 'good' : 'bad'}>{qrEnabled ? 'On' : 'Off'}</Badge>
+                    )}
+                  </td>
+                  <td className="text-right">
+                    {qr && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={busy}
+                        aria-label={`Turn ${qrEnabled ? 'off' : 'on'} the QR code of ${tableName}`}
+                        onClick={() => void change(!qrEnabled, [tableId])}
+                      >
+                        {qrEnabled ? 'Turn off' : 'Turn on'}
+                      </Button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          )
+        }
+      </Loaded>
     </section>
   );
 }

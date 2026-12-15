@@ -18,6 +18,10 @@ const ERRORS: Record<string, { title: string; message: string }> = {
     title: 'This QR code has been replaced',
     message: 'Please scan the newest code on your table, or ask a member of staff.',
   },
+  QR_OFF: {
+    title: 'This QR code is switched off',
+    message: 'Please ask a member of staff. They can take your order at the table.',
+  },
   TABLE_INACTIVE: {
     title: 'This table is not in service',
     message: 'Please ask a member of staff to help you.',

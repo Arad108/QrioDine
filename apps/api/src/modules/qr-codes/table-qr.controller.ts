@@ -1,10 +1,12 @@
 import {
+  Body,
   Controller,
   Get,
   HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
   Res,
 } from '@nestjs/common';
@@ -12,6 +14,7 @@ import { CurrentTenant } from '../../common/decorators/current-tenant.decorator'
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
 import { OwnerOnly, RestaurantAccess } from '../../common/decorators/restaurant-access.decorator';
 import { QrDownloadDto } from './dto/qr-download.dto';
+import { QrSwitchDto } from './dto/qr-switch.dto';
 import { QrCodesService } from './qr-codes.service';
 import { TableQr } from './qr-codes.types';
 
@@ -20,7 +23,7 @@ interface FileReply {
   send(body: Buffer): unknown;
 }
 
-/** Restaurant-side QR management. Staff can view and print; only owners can replace. */
+/** Restaurant-side QR management. Staff can view, print and switch codes off; only owners can replace. */
 @Controller('restaurants/me/tables')
 @RestaurantAccess()
 export class TableQrController {
@@ -29,6 +32,15 @@ export class TableQrController {
   @Get()
   list(@CurrentTenant() restaurantId: string): Promise<TableQr[]> {
     return this.qrCodesService.listTables(restaurantId);
+  }
+
+  @Put('qr-enabled')
+  setEnabled(
+    @CurrentTenant() restaurantId: string,
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: QrSwitchDto,
+  ): Promise<TableQr[]> {
+    return this.qrCodesService.setEnabled(restaurantId, user.sub, dto.enabled, dto.tableIds);
   }
 
   @Get(':tableId/qr')

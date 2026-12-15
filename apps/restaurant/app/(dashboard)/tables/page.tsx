@@ -24,7 +24,9 @@ import { isLocalAddress } from '@/lib/qr';
 import { ME, TableRow } from '@/lib/types';
 
 export default function TablesPage() {
-  const { isOwner } = useSession();
+  const { api, isOwner } = useSession();
+  const { confirm } = useFeedback();
+  const { run, busy } = useAction();
   const { restaurant } = useRestaurant();
   const source = useLoad<TableRow[]>(`${ME}/tables`);
   const [adding, setAdding] = useState(false);
@@ -32,6 +34,23 @@ export default function TablesPage() {
   const limit = restaurant.subscription?.plan.maxTables;
   const tables = source.data ?? [];
   const opened = tables.find(({ tableId }) => tableId === openedId);
+  const isAnyOn = tables.some(({ qrEnabled }) => qrEnabled);
+
+  const switchAll = async () => {
+    if (
+      isAnyOn &&
+      !(await confirm({
+        title: 'Turn off every QR code?',
+        text: 'Guests cannot open the menu or order from any table until you turn the codes on again. Staff can still take orders.',
+        action: 'Turn all off',
+      }))
+    )
+      return;
+    await run(async () => {
+      await api.put(`${ME}/tables/qr-enabled`, { enabled: !isAnyOn });
+      await source.reload();
+    }, isAnyOn ? 'All QR codes are off' : 'All QR codes are on');
+  };
 
   return (
     <Page
@@ -44,6 +63,11 @@ export default function TablesPage() {
           {tables.length > 0 && (
             <Button asChild variant="secondary" size="sm">
               <Link href="/tables/print">Print QR codes</Link>
+            </Button>
+          )}
+          {tables.length > 0 && (
+            <Button variant="secondary" size="sm" disabled={busy} onClick={() => void switchAll()}>
+              {isAnyOn ? 'Turn off all QR codes' : 'Turn on all QR codes'}
             </Button>
           )}
           {isOwner && (
@@ -81,6 +105,8 @@ export default function TablesPage() {
                     </span>
                     {!table.isActive ? (
                       <Badge tone="bad">Closed</Badge>
+                    ) : table.qr && !table.qrEnabled ? (
+                      <Badge tone="bad">QR off</Badge>
                     ) : table.qr ? (
                       <Badge tone="good">QR ready</Badge>
                     ) : (
@@ -230,6 +256,22 @@ function TableDialog({
           <Link href={`/take-order?table=${table.tableId}`}>Take order for this table</Link>
         </Button>
       )}
+      {table.qr && (
+        <div className="mb-6">
+          <Toggle
+            label="QR code is on"
+            hint="When off, guests who scan it are asked to call staff. Staff can still take orders."
+            checked={table.qrEnabled}
+            disabled={busy}
+            onChange={(enabled) =>
+              void run(async () => {
+                await api.put(`${ME}/tables/qr-enabled`, { enabled, tableIds: [table.tableId] });
+                await onSaved();
+              }, enabled ? 'QR code is on' : 'QR code is off')
+            }
+          />
+        </div>
+      )}
       {table.qr ? (
         <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
           <QrImage
@@ -297,8 +339,8 @@ function TableDialog({
       {isOwner && (
         <div className="mt-6 space-y-5 border-t border-white/10 pt-5">
           <Toggle
-            label="Open for guests"
-            hint="When off, scanning this table’s code says the table is not in use."
+            label="Table is in use"
+            hint="When off, nobody can order for this table, not even staff."
             checked={table.isActive}
             disabled={busy}
             onChange={(isActive) =>
