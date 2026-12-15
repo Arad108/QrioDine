@@ -13,14 +13,14 @@ namespace QrioDine
 {
     static class Setup
     {
-        const string Name = "QrioDine";
-        const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\QrioDine";
+        const string Name = BuildInfo.Name;
+        const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\" + Name;
         /// <summary>Program files are packed into this one under names that start with this.</summary>
         const string Prefix = "file:";
 
         static readonly string Target = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", Name);
-        static readonly string Exe = Path.Combine(Target, "QrioDine.exe");
+        static readonly string Exe = Path.Combine(Target, Name + ".exe");
         static readonly string Uninstaller = Path.Combine(Target, "Uninstall.exe");
         static readonly string[] Shortcuts =
         {
@@ -47,7 +47,7 @@ namespace QrioDine
             }
             catch (Exception error)
             {
-                if (!isQuiet) Tell("QrioDine could not be set up.\n\n" + error.Message, MessageBoxIcon.Error);
+                if (!isQuiet) Tell(Name + " could not be set up.\n\n" + error.Message, MessageBoxIcon.Error);
                 return 1;
             }
         }
@@ -75,7 +75,7 @@ namespace QrioDine
                 key.SetValue("DisplayName", Name);
                 key.SetValue("DisplayVersion", BuildInfo.Version);
                 key.SetValue("DisplayIcon", Exe);
-                key.SetValue("Publisher", Name);
+                key.SetValue("Publisher", "QrioDine");
                 key.SetValue("InstallLocation", Target);
                 key.SetValue("UninstallString", "\"" + Uninstaller + "\" /uninstall");
                 key.SetValue("QuietUninstallString", "\"" + Uninstaller + "\" /uninstall /quiet");
@@ -93,10 +93,10 @@ namespace QrioDine
         {
             if (!isMoved)
             {
-                if (!isQuiet && Tell("Remove QrioDine from this computer?\n\nYour menu, orders and reports stay safe " +
+                if (!isQuiet && Tell("Remove " + Name + " from this computer?\n\nAll menus, orders and reports stay safe " +
                     "with QrioDine.", MessageBoxIcon.Question, MessageBoxButtons.YesNo) != DialogResult.Yes) return 0;
                 // A running program cannot delete itself, so a copy does the work.
-                var copy = Path.Combine(Path.GetTempPath(), "QrioDine-Uninstall.exe");
+                var copy = Path.Combine(Path.GetTempPath(), Name + "-Uninstall.exe");
                 File.Copy(Assembly.GetExecutingAssembly().Location, copy, true);
                 Process.Start(copy, "/uninstall /moved" + (isQuiet ? " /quiet" : ""));
                 return 0;
@@ -114,7 +114,7 @@ namespace QrioDine
             if (Directory.Exists(Target) && !Directory.EnumerateFileSystemEntries(Target).Any())
                 Directory.Delete(Target);
             Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false);
-            if (!isQuiet) Tell("QrioDine is removed.", MessageBoxIcon.Information);
+            if (!isQuiet) Tell(Name + " is removed.", MessageBoxIcon.Information);
             return 0;
         }
 
@@ -134,7 +134,7 @@ namespace QrioDine
         /// <summary>Asks an open QrioDine of this installation to close, as its X button would.</summary>
         static void CloseRunning()
         {
-            foreach (var process in Process.GetProcessesByName("QrioDine"))
+            foreach (var process in Process.GetProcessesByName(Name))
             {
                 using (process)
                 {
@@ -145,7 +145,7 @@ namespace QrioDine
                     if (!string.Equals(path, Exe, StringComparison.OrdinalIgnoreCase)) continue;
                     process.CloseMainWindow();
                     if (!process.WaitForExit(10000))
-                        throw new IOException("QrioDine is open. Close it and try again.");
+                        throw new IOException(Name + " is open. Close it and try again.");
                 }
             }
         }
@@ -156,7 +156,7 @@ namespace QrioDine
             var link = shell.CreateShortcut(path);
             link.TargetPath = Exe;
             link.WorkingDirectory = Target;
-            link.Description = "QrioDine restaurant software";
+            link.Description = BuildInfo.IsAdmin ? "QrioDine platform admin" : "QrioDine restaurant software";
             link.Save();
         }
     }
@@ -173,7 +173,7 @@ namespace QrioDine
         public SetupWindow()
         {
             var navy = Color.FromArgb(8, 22, 32);
-            Text = "QrioDine Setup";
+            Text = BuildInfo.Name + " Setup";
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             BackColor = navy;
             ForeColor = Color.White;
@@ -191,14 +191,16 @@ namespace QrioDine
             };
             var title = new Label
             {
-                Text = "Install QrioDine",
+                Text = "Install " + BuildInfo.Name,
                 Font = new Font("Segoe UI Semibold", 16f),
                 TextAlign = ContentAlignment.MiddleCenter,
                 Bounds = new Rectangle(20, 102, 420, 36),
             };
             var text = new Label
             {
-                Text = "The restaurant software for orders, kitchen, menu and tables. Keep your licence key ready.",
+                Text = BuildInfo.IsAdmin
+                    ? "For the QrioDine team: restaurants, plans and licence keys. No licence key needed."
+                    : "The restaurant software for orders, kitchen, menu and tables. Keep your licence key ready.",
                 Font = new Font("Segoe UI", 10f),
                 TextAlign = ContentAlignment.TopCenter,
                 Bounds = new Rectangle(50, 144, 360, 48),
@@ -229,9 +231,9 @@ namespace QrioDine
                 {
                     Setup.Install();
                     isInstalled = true;
-                    title.Text = "QrioDine is installed";
+                    title.Text = BuildInfo.Name + " is installed";
                     text.Text = "You also find it on the desktop and in the Start menu.";
-                    button.Text = "Open QrioDine";
+                    button.Text = "Open " + BuildInfo.Name;
                 }
                 catch (Exception error)
                 {

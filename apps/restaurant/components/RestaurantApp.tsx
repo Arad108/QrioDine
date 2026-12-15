@@ -39,8 +39,23 @@ export function RestaurantApp({ children }: { children: React.ReactNode }) {
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   useEffect(() => setIsAdmin(isAdminVisit()), []);
   if (isAdmin === null) return null;
-  const app = <SignedIn>{children}</SignedIn>;
-  return isAdmin ? app : <LicenceGate>{app}</LicenceGate>;
+  if (isAdmin) {
+    // Their admin session, kept apart from any owner or staff session on the same computer.
+    return (
+      <SessionGate
+        portal="admin"
+        roles={['SUPER_ADMIN']}
+        signIn={{ title: 'QrioDine admin sign-in' }}
+      >
+        <ChooseRestaurant>{children}</ChooseRestaurant>
+      </SessionGate>
+    );
+  }
+  return (
+    <LicenceGate>
+      <SignedIn>{children}</SignedIn>
+    </LicenceGate>
+  );
 }
 
 function SignedIn({ children }: { children: React.ReactNode }) {

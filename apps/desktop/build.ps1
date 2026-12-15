@@ -1,6 +1,10 @@
-# Builds dist\QrioDine-Setup.exe, the one file a restaurant installs.
+# Builds dist\QrioDine-Setup.exe, the one file a restaurant installs:
 #
 #   .\build.ps1 -ServerUrl https://dashboard.example.com -Version 1.0.0
+#
+# or dist\QrioDine-Admin-Setup.exe, the program for the QrioDine team (no licence key):
+#
+#   .\build.ps1 -ServerUrl https://admin.example.com -Admin -DashboardUrl https://dashboard.example.com
 #
 # Needs only Windows and the "Microsoft.Web.WebView2" files: Core.dll and WinForms.dll for .NET
 # Framework plus the x64 WebView2Loader.dll, all in one folder. Microsoft Office brings them; or
@@ -8,25 +12,33 @@
 param(
     [Parameter(Mandatory)] [uri] $ServerUrl,
     [ValidatePattern('^\d+\.\d+\.\d+$')] [string] $Version = '1.0.0',
+    [switch] $Admin,
+    # With -Admin: the restaurant dashboard, which the admin program opens in a second window.
+    [uri] $DashboardUrl,
     [string] $WebView2 = "$env:ProgramFiles\Microsoft Office\root\Office16\ADDINS\Microsoft Power Query for Excel Integrated\bin"
 )
 $ErrorActionPreference = 'Stop'
 
-# A licence key and passwords travel to this address.
-if ($ServerUrl.Scheme -ne 'https' -and $ServerUrl.Host -ne 'localhost') {
-    throw 'ServerUrl must start with https:// (or be localhost for a test).'
+function Get-Address([uri] $Url, [string] $Label) {
+    # Licence keys and passwords travel to these addresses.
+    if (-not $Url -or ($Url.Scheme -ne 'https' -and $Url.Host -ne 'localhost')) {
+        throw "$Label must start with https:// (or be localhost for a test)."
+    }
+    $Url.GetLeftPart('Authority') + '/'
 }
-$address = $ServerUrl.GetLeftPart('Authority') + '/'
+$address = Get-Address $ServerUrl 'ServerUrl'
+$dashboard = if ($Admin) { Get-Address $DashboardUrl 'DashboardUrl' } else { $address }
+$name = if ($Admin) { 'QrioDine Admin' } else { 'QrioDine' }
 
 $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $src = Join-Path $PSScriptRoot 'src'
 $dist = Join-Path $PSScriptRoot 'dist'
-$work = Join-Path $dist 'files'
+$work = Join-Path $dist "files\$name"
 New-Item -ItemType Directory -Force $work | Out-Null
 
 $engine = 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll', 'WebView2Loader.dll'
-foreach ($name in $engine) {
-    $file = Join-Path $WebView2 $name
+foreach ($dll in $engine) {
+    $file = Join-Path $WebView2 $dll
     if (-not (Test-Path $file)) { throw "Missing $file. See the top of this script." }
     $signature = Get-AuthenticodeSignature $file
     if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notlike '*O=Microsoft Corporation*') {
@@ -73,15 +85,18 @@ $out.Close()
 $info = Join-Path $dist 'BuildInfo.cs'
 @"
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.6.2")]
-[assembly: System.Reflection.AssemblyTitle("QrioDine")]
-[assembly: System.Reflection.AssemblyProduct("QrioDine")]
+[assembly: System.Reflection.AssemblyTitle("$name")]
+[assembly: System.Reflection.AssemblyProduct("$name")]
 [assembly: System.Reflection.AssemblyCompany("QrioDine")]
 [assembly: System.Reflection.AssemblyVersion("$Version.0")]
 namespace QrioDine
 {
     static class BuildInfo
     {
+        public const string Name = "$name";
         public const string ServerUrl = "$address";
+        public const string DashboardUrl = "$dashboard";
+        public static readonly bool IsAdmin = $(if ($Admin) { 'true' } else { 'false' });
         public const string Version = "$Version";
     }
 }
@@ -89,12 +104,12 @@ namespace QrioDine
 
 $common = '/nologo', '/target:winexe', '/platform:x64', '/optimize+', '/warnaserror+', '/codepage:65001',
     "/win32icon:$icon", "/win32manifest:$src\app.manifest"
-& $csc $common "/out:$work\QrioDine.exe" /r:System.Web.Extensions.dll "/r:$work\Microsoft.Web.WebView2.Core.dll" `
+& $csc $common "/out:$work\$name.exe" /r:System.Web.Extensions.dll "/r:$work\Microsoft.Web.WebView2.Core.dll" `
     "/r:$work\Microsoft.Web.WebView2.WinForms.dll" "$src\QrioDine.cs" $info
 if ($LASTEXITCODE) { throw 'The program did not compile.' }
 
-$packed = 'QrioDine.exe', $engine | ForEach-Object { $_ } | ForEach-Object { "/resource:$work\$_,file:$_" }
-$setup = Join-Path $dist 'QrioDine-Setup.exe'
+$packed = "$name.exe", $engine | ForEach-Object { $_ } | ForEach-Object { "/resource:$work\$_,file:$_" }
+$setup = Join-Path $dist ($name.Replace(' ', '-') + '-Setup.exe')
 & $csc $common "/out:$setup" /r:Microsoft.CSharp.dll "/resource:$icon,logo" $packed "$src\Setup.cs" $info
 if ($LASTEXITCODE) { throw 'The installer did not compile.' }
 

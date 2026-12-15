@@ -15,13 +15,13 @@ namespace QrioDine
 {
     static class Program
     {
-        static readonly int ShowMessage = Native.RegisterWindowMessage("QrioDine.Show");
+        static readonly int ShowMessage = Native.RegisterWindowMessage(BuildInfo.Name + ".Show");
 
         [STAThread]
         static void Main()
         {
             bool isFirst;
-            using (new Mutex(true, "QrioDine.SingleInstance", out isFirst))
+            using (new Mutex(true, BuildInfo.Name + ".SingleInstance", out isFirst))
             {
                 if (!isFirst)
                 {
@@ -31,17 +31,20 @@ namespace QrioDine
                 }
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
-                Application.Run(new MainWindow(ShowMessage));
+                Application.Run(new MainWindow(new Uri(BuildInfo.ServerUrl), ShowMessage));
             }
         }
     }
 
     sealed class MainWindow : Form
     {
-        static readonly Uri Server = new Uri(BuildInfo.ServerUrl);
         static readonly Color Navy = Color.FromArgb(8, 22, 32);
         static readonly Color Teal = Color.FromArgb(0, 194, 184);
 
+        /// <summary>Shared, so all windows have the same sign-ins.</summary>
+        static CoreWebView2Environment environment;
+
+        readonly Uri start;
         readonly int showMessage;
         readonly WebView2 web = new WebView2();
         readonly Panel offline = new Panel();
@@ -49,10 +52,11 @@ namespace QrioDine
         readonly System.Windows.Forms.Timer retry = new System.Windows.Forms.Timer();
         bool isFullScreen;
 
-        public MainWindow(int showMessage)
+        public MainWindow(Uri start, int showMessage)
         {
+            this.start = start;
             this.showMessage = showMessage;
-            Text = "QrioDine";
+            Text = BuildInfo.Name;
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             BackColor = Navy;
             MinimumSize = new Size(380, 600);
@@ -76,13 +80,16 @@ namespace QrioDine
         {
             try
             {
-                var data = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "QrioDine", "Data");
-                // New orders must be heard even before anybody has clicked anything.
-                var options = new CoreWebView2EnvironmentOptions(
-                    "--autoplay-policy=no-user-gesture-required");
-                var environment = await CoreWebView2Environment.CreateAsync(null, data, options);
+                if (environment == null)
+                {
+                    var data = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                        BuildInfo.Name, "Data");
+                    // New orders must be heard even before anybody has clicked anything.
+                    var options = new CoreWebView2EnvironmentOptions(
+                        "--autoplay-policy=no-user-gesture-required");
+                    environment = await CoreWebView2Environment.CreateAsync(null, data, options);
+                }
                 await web.EnsureCoreWebView2Async(environment);
             }
             catch (WebView2RuntimeNotFoundException)
@@ -118,8 +125,9 @@ namespace QrioDine
                 new JavaScriptSerializer().Serialize(Environment.MachineName) + ";");
 
             // A kitchen screen must not go dark while orders are waiting.
-            Native.SetThreadExecutionState(
-                Native.Continuous | Native.DisplayRequired | Native.SystemRequired);
+            if (!BuildInfo.IsAdmin)
+                Native.SetThreadExecutionState(
+                    Native.Continuous | Native.DisplayRequired | Native.SystemRequired);
             Open();
         }
 
@@ -127,13 +135,18 @@ namespace QrioDine
         {
             retry.Stop();
             if (web.CoreWebView2 == null) return;
-            try { web.CoreWebView2.Navigate(BuildInfo.ServerUrl); }
+            try { web.CoreWebView2.Navigate(start.AbsoluteUri); }
             catch (InvalidOperationException) { retry.Start(); }
         }
 
-        static bool IsOurs(Uri address)
+        static bool IsSameSite(Uri a, Uri b)
         {
-            return address.Scheme == Server.Scheme && address.Authority == Server.Authority;
+            return a.Scheme == b.Scheme && a.Authority == b.Authority;
+        }
+
+        bool IsOurs(Uri address)
+        {
+            return IsSameSite(address, start);
         }
 
         /// <summary>This window shows QrioDine only. Other links go to the normal browser.</summary>
@@ -159,6 +172,9 @@ namespace QrioDine
             Uri address;
             if (!Uri.TryCreate(e.Uri, UriKind.Absolute, out address)) return;
             if (IsOurs(address)) web.CoreWebView2.Navigate(address.AbsoluteUri);
+            // The admin program shows a restaurant's dashboard beside the admin panel.
+            else if (BuildInfo.IsAdmin && IsSameSite(address, new Uri(BuildInfo.DashboardUrl)))
+                new MainWindow(address, 0).Show();
             else OpenOutside(address);
         }
 

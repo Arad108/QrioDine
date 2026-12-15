@@ -67,7 +67,13 @@ Build the installer on Windows; nothing has to be installed for it:
 apps\desktop\build.ps1 -ServerUrl https://<dashboard address> -Version 1.0.0
 ```
 
-The address is fixed inside the file. Screens and features come from the server, so restaurants need a new installer only when that address or the program itself changes. The file is not signed yet, so Windows shows a blue "unknown publisher" warning until you sign it with a code-signing certificate.
+The QrioDine team has its own program, **QrioDine Admin**. It opens the admin panel, needs only the admin sign-in and no licence key, and shows a restaurant's dashboard in a second window. Never give this file to restaurants (they could not sign in with it anyway).
+
+```powershell
+apps\desktop\build.ps1 -Admin -ServerUrl https://<admin address> -DashboardUrl https://<dashboard address>
+```
+
+The addresses are fixed inside the files. Screens and features come from the server, so restaurants need a new installer only when their address or the program itself changes. The file is not signed yet, so Windows shows a blue "unknown publisher" warning until you sign it with a code-signing certificate.
 
 ## Offers and points
 
