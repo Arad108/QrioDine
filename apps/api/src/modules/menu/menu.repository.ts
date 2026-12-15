@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { MenuCategory, MenuItem, RestaurantSettings } from '@prisma/client';
+import { MenuCategory, RestaurantSettings } from '@prisma/client';
 import { ACTIVE_RECORD_FILTER, BaseRepository } from '../../database/base.repository';
 import { PrismaService } from '../../database/prisma.service';
+import { ITEM_OPTIONS, MenuItemWithOptions } from './menu-options';
 
 @Injectable()
 export class MenuRepository extends BaseRepository {
@@ -16,11 +17,12 @@ export class MenuRepository extends BaseRepository {
     })) as MenuCategory[];
   }
 
-  async findActiveItems(restaurantId: string): Promise<MenuItem[]> {
+  async findActiveItems(restaurantId: string): Promise<MenuItemWithOptions[]> {
     return (await this.scopedFindMany('menuItem', restaurantId, {
       where: { isActive: true, ...ACTIVE_RECORD_FILTER },
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-    })) as MenuItem[];
+      include: ITEM_OPTIONS,
+    })) as MenuItemWithOptions[];
   }
 
   async findSettings(restaurantId: string): Promise<RestaurantSettings | null> {

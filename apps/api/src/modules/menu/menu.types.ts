@@ -1,4 +1,5 @@
 import { DietaryType } from '@prisma/client';
+import { OptionGroup } from './menu-options';
 
 export interface PublicMenuItem {
   id: string;
@@ -12,6 +13,10 @@ export interface PublicMenuItem {
   isAvailable: boolean;
   isSpecial: boolean;
   featuredWeight: number;
+  /** Choices that change the dish, e.g. Half / Full. */
+  variantGroups: OptionGroup[];
+  /** Extras added to the dish. */
+  addonGroups: OptionGroup[];
 }
 
 export interface PublicMenuCategory {

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { toOptionGroups } from './menu-options';
 import { MenuRepository } from './menu.repository';
 import { PublicMenu } from './menu.types';
 
@@ -36,6 +37,7 @@ export class MenuService {
               isAvailable: item.isAvailable,
               isSpecial: item.isSpecial,
               featuredWeight: item.featuredWeight,
+              ...toOptionGroups(item),
             })),
         }))
         .filter((category) => category.items.length > 0),

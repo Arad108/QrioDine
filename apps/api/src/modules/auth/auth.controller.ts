@@ -17,9 +17,12 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { JwtPayload } from './auth.types';
 import {
+  ADMIN_REFRESH_COOKIE_NAME,
+  PORTAL_HEADER,
   REFRESH_COOKIE_MAX_AGE_SECONDS,
   REFRESH_COOKIE_NAME,
   REFRESH_COOKIE_PATH,
@@ -76,7 +79,7 @@ export class AuthController {
       userAgent,
     });
 
-    this.setRefreshCookie(reply, result.refreshToken);
+    this.setRefreshCookie(request, reply, result.refreshToken);
 
     return {
       accessToken: result.accessToken,
@@ -91,14 +94,14 @@ export class AuthController {
   ) {
     const ipAddress = this.extractClientIp(request);
     const userAgent = this.extractUserAgent(request);
-    const rawRefreshToken = request.cookies?.[REFRESH_COOKIE_NAME];
+    const rawRefreshToken = request.cookies?.[this.cookieName(request)];
 
     const result = await this.authService.refresh(rawRefreshToken, {
       ipAddress,
       userAgent,
     });
 
-    this.setRefreshCookie(reply, result.refreshToken);
+    this.setRefreshCookie(request, reply, result.refreshToken);
 
     return {
       accessToken: result.accessToken,
@@ -112,14 +115,14 @@ export class AuthController {
   ) {
     const ipAddress = this.extractClientIp(request);
     const userAgent = this.extractUserAgent(request);
-    const rawRefreshToken = request.cookies?.[REFRESH_COOKIE_NAME];
+    const rawRefreshToken = request.cookies?.[this.cookieName(request)];
 
     const result = await this.authService.logout(rawRefreshToken, {
       ipAddress,
       userAgent,
     });
 
-    this.clearRefreshCookie(reply);
+    this.clearRefreshCookie(request, reply);
 
     return result;
   }
@@ -172,11 +175,24 @@ export class AuthController {
     return this.authService.getMe(user);
   }
 
-  private setRefreshCookie(reply: AuthReply, refreshToken: string): void {
+  @Post('change-password')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard)
+  changePassword(@CurrentUser() user: JwtPayload, @Body() dto: ChangePasswordDto) {
+    return this.authService.changePassword(user, dto.currentPassword, dto.newPassword);
+  }
+
+  private cookieName(request: AuthRequest): string {
+    return request.headers[PORTAL_HEADER] === 'admin'
+      ? ADMIN_REFRESH_COOKIE_NAME
+      : REFRESH_COOKIE_NAME;
+  }
+
+  private setRefreshCookie(request: AuthRequest, reply: AuthReply, refreshToken: string): void {
     const isProduction =
       this.configService.get<string>('app.nodeEnv') === 'production';
 
-    reply.setCookie(REFRESH_COOKIE_NAME, refreshToken, {
+    reply.setCookie(this.cookieName(request), refreshToken, {
       httpOnly: true,
       secure: isProduction,
       sameSite: 'strict',
@@ -185,11 +201,11 @@ export class AuthController {
     });
   }
 
-  private clearRefreshCookie(reply: AuthReply): void {
+  private clearRefreshCookie(request: AuthRequest, reply: AuthReply): void {
     const isProduction =
       this.configService.get<string>('app.nodeEnv') === 'production';
 
-    reply.clearCookie(REFRESH_COOKIE_NAME, {
+    reply.clearCookie(this.cookieName(request), {
       httpOnly: true,
       secure: isProduction,
       sameSite: 'strict',

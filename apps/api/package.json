@@ -18,6 +18,7 @@
     "db:start": "node scripts/start-dinely-postgres.mjs",
     "db:seed": "prisma db seed",
     "db:verify-seed": "node scripts/verify-seed.mjs",
+    "admin:create": "tsx prisma/create-admin.ts",
     "import:restaurant": "node --env-file=.env --import tsx prisma/import.ts"
   },
   "dependencies": {

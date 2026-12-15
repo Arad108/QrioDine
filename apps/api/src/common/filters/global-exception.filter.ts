@@ -86,6 +86,10 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         return ErrorCode.FORBIDDEN;
       case HttpStatus.NOT_FOUND:
         return ErrorCode.NOT_FOUND;
+      case HttpStatus.CONFLICT:
+        return ErrorCode.DUPLICATE_ENTRY;
+      case HttpStatus.PAYLOAD_TOO_LARGE:
+        return ErrorCode.VALIDATION_ERROR;
       case HttpStatus.TOO_MANY_REQUESTS:
         return ErrorCode.TOO_MANY_REQUESTS;
       case HttpStatus.UNPROCESSABLE_ENTITY:

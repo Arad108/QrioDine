@@ -74,6 +74,7 @@ describe('restaurant import (integration — QrioDine dev DB)', () => {
       await prisma.qrCode.deleteMany({ where });
       await prisma.restaurantTable.deleteMany({ where });
       await prisma.menuItem.deleteMany({ where });
+      await prisma.mediaAsset.deleteMany({ where });
       await prisma.menuCategory.deleteMany({ where });
       await prisma.subscription.deleteMany({ where });
       await prisma.restaurantSettings.deleteMany({ where });
@@ -83,18 +84,25 @@ describe('restaurant import (integration — QrioDine dev DB)', () => {
   });
 
   it('is repeatable: updates prices, hides removed dishes, keeps printed QR codes valid', async () => {
-    const images = new Map([['a.jpg', '/media/x.jpg']]);
-    const first = await applyImport(prisma, check([dish, { ...dish, name: 'Old' }]).data, images);
+    const photo = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+    const readPhoto = () => photo;
+    const first = await applyImport(prisma, check([dish, { ...dish, name: 'Old' }]).data, readPhoto);
     expect(first).toMatchObject({ created: 2, updated: 0, hidden: 0 });
 
-    const second = await applyImport(prisma, check([{ ...dish, price_inr: '130' }]).data, images);
+    const second = await applyImport(prisma, check([{ ...dish, price_inr: '130' }]).data, readPhoto);
     expect(second).toMatchObject({ created: 0, updated: 1, hidden: 1 });
     expect(second.tables).toEqual(first.tables);
 
     const item = await prisma.menuItem.findFirstOrThrow({
       where: { restaurantId: first.restaurantId, isActive: true },
     });
-    expect(item).toMatchObject({ name: 'Dish', imageUrl: '/media/x.jpg', dietaryType: null });
+    expect(item).toMatchObject({ name: 'Dish', dietaryType: null });
+    // Two dishes and two imports, but one stored photo.
+    const assets = await prisma.mediaAsset.findMany({ where: { restaurantId: first.restaurantId } });
+    expect(assets).toHaveLength(1);
+    expect(item.imageUrl).toBe(`/api/v1/public/media/${assets[0]?.id}`);
+    expect(assets[0]?.contentType).toBe('image/jpeg');
+    expect(Buffer.from(assets[0]?.data ?? [])).toEqual(photo);
     expect(item.basePrice.toFixed(2)).toBe('130.00');
   });
 });

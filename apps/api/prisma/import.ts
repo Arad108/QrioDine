@@ -2,17 +2,25 @@
  * Imports one restaurant's menu from a folder. Dry run unless --apply is given.
  *
  *   pnpm --filter @qriodine/api import:restaurant -- ../../docs/restaurant-import/first-restaurant [--apply]
+ *
+ * Only the local database is accepted, unless --hosted says the live one is meant.
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { basename, extname, join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { PrismaClient } from '@prisma/client';
 import { applyImport } from './import/apply';
 import { parseCsv } from './import/csv';
 import { validateImport, type ImportImage } from './import/validate';
 import { validateDinelyDatabaseUrl } from './seed/validate-database';
 
-const CUSTOMER_PUBLIC = resolve(__dirname, '../../customer/public');
+/** Other projects keep databases on this computer, so "hosted" must really be elsewhere. */
+function validateHostedDatabaseUrl(databaseUrl: string | undefined): void {
+  const host = databaseUrl ? new URL(databaseUrl).hostname : '';
+  if (!host || ['localhost', '127.0.0.1', '[::1]'].includes(host)) {
+    throw new Error('--hosted needs DATABASE_URL to be the live database');
+  }
+}
 
 function readImage(dir: string, file: string): ImportImage {
   const path = join(dir, 'images', file);
@@ -25,8 +33,9 @@ function readImage(dir: string, file: string): ImportImage {
 async function main(): Promise<void> {
   const args = process.argv.slice(2).filter((arg) => arg !== '--');
   const apply = args.includes('--apply');
+  const hosted = args.includes('--hosted');
   const dirArg = args.find((arg) => !arg.startsWith('--'));
-  if (!dirArg) throw new Error('Usage: import:restaurant -- <folder> [--apply]');
+  if (!dirArg) throw new Error('Usage: import:restaurant -- <folder> [--apply] [--hosted]');
   const dir = resolve(dirArg);
 
   const readJson = (file: string): unknown => JSON.parse(readFileSync(join(dir, file), 'utf8'));
@@ -44,20 +53,10 @@ async function main(): Promise<void> {
 
   let outcome: unknown = null;
   if (result.errors.length === 0 && apply) {
-    validateDinelyDatabaseUrl(process.env.DATABASE_URL);
-    // Content-hashed names: a changed photo gets a new URL, so caches never go stale.
-    const mediaPath = `/media/${result.data.restaurant.slug}`;
-    mkdirSync(join(CUSTOMER_PUBLIC, mediaPath), { recursive: true });
-    const imageUrls = new Map<string, string>();
-    for (const item of result.data.items) {
-      if (!item.image) continue;
-      const url = `${mediaPath}/${item.image.hash.slice(0, 16)}${extname(item.image.file).toLowerCase()}`;
-      copyFileSync(join(dir, 'images', item.image.file), join(CUSTOMER_PUBLIC, url));
-      imageUrls.set(item.image.file, url);
-    }
+    (hosted ? validateHostedDatabaseUrl : validateDinelyDatabaseUrl)(process.env.DATABASE_URL);
     const prisma = new PrismaClient();
     try {
-      outcome = await applyImport(prisma, result.data, imageUrls);
+      outcome = await applyImport(prisma, result.data, (file) => readFileSync(join(dir, 'images', file)));
     } finally {
       await prisma.$disconnect();
     }

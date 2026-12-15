@@ -1,5 +1,7 @@
 export interface ResolvedQr {
   restaurantId: string;
+  tableId: string;
+  qrCodeId: string;
   currency: string;
   context: PublicQrContext;
 }
@@ -14,11 +16,19 @@ export interface PublicQrContext {
     primaryColor: string | null;
   };
   table: { name: string };
+  ordering: {
+    enabled: boolean;
+    requirePhone: boolean;
+    /** The restaurant runs a points scheme, so a phone number earns the guest something. */
+    loyalty: boolean;
+  };
 }
 
 export interface TableQr {
   tableId: string;
   tableName: string;
+  capacity: number | null;
+  isActive: boolean;
   /** Null when the table has no live QR. */
   qr: { token: string; url: string; generatedAt: Date } | null;
 }

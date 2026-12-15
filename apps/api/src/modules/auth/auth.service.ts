@@ -342,6 +342,31 @@ export class AuthService {
     return { message: 'Password reset successfully' };
   }
 
+  /** Signs out every other device: whoever knew the old password loses access. */
+  async changePassword(
+    jwtUser: JwtPayload,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<{ message: string }> {
+    const user = await this.usersRepository.findById(jwtUser.sub);
+    if (!user || !(await comparePassword(currentPassword, user.passwordHash))) {
+      throw new UnprocessableEntityException({
+        code: ErrorCode.INVALID_CREDENTIALS,
+        message: 'Your current password is not correct',
+      });
+    }
+    await this.usersRepository.updatePassword(user.id, await hashPassword(newPassword));
+    await this.refreshTokenRepository.revokeAllForUser(user.id);
+    await this.auditService.record({
+      userId: user.id,
+      restaurantId: jwtUser.restaurantId,
+      action: 'auth.password_changed',
+      entityType: 'user',
+      entityId: user.id,
+    });
+    return { message: 'Password changed' };
+  }
+
   /**
    * Returns the authenticated user's profile. Tenant context (restaurantId) comes
    * from the validated JWT — never from client-supplied input.

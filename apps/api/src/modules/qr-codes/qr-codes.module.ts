@@ -12,5 +12,6 @@ import { TableQrController } from './table-qr.controller';
   imports: [AuditModule, GuardsModule, MenuModule],
   controllers: [PublicQrController, TableQrController],
   providers: [QrCodesRepository, QrCodesService, PublicRateLimitService],
+  exports: [QrCodesService, PublicRateLimitService],
 })
 export class QrCodesModule {}

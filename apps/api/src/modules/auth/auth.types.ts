@@ -46,7 +46,10 @@ export interface MeResponse {
 }
 
 export const REFRESH_COOKIE_NAME = 'refresh_token';
-export const REFRESH_COOKIE_PATH = '/api/v1/auth/refresh';
+/** Sent by the admin app, so admin and restaurant sign-ins can coexist on one host. */
+export const ADMIN_REFRESH_COOKIE_NAME = 'admin_refresh_token';
+export const PORTAL_HEADER = 'x-qriodine-portal';
+export const REFRESH_COOKIE_PATH = '/api/v1/auth';
 export const REFRESH_COOKIE_MAX_AGE_SECONDS = 604800;
 
 export const FORGOT_PASSWORD_GENERIC_MESSAGE =

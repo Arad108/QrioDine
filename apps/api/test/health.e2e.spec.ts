@@ -7,6 +7,7 @@ import {
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { DatabaseModule } from '../src/database/database.module';
 import { HealthModule } from '../src/modules/health/health.module';
 import { GlobalExceptionFilter } from '../src/common/filters/global-exception.filter';
 import { TransformInterceptor } from '../src/common/interceptors/transform.interceptor';
@@ -34,6 +35,7 @@ describe('Health API (SETUP-002)', () => {
           load: [appConfig, databaseConfig, redisConfig, jwtConfig],
           validate: validateEnvironment,
         }),
+        DatabaseModule,
         HealthModule,
       ],
     }).compile();

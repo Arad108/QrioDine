@@ -14,17 +14,16 @@ import { RestaurantsModule } from './modules/restaurants/restaurants.module';
 import { TablesModule } from './modules/tables/tables.module';
 import { QrCodesModule } from './modules/qr-codes/qr-codes.module';
 import { MenuModule } from './modules/menu/menu.module';
+import { MediaModule } from './modules/media/media.module';
+import { StaffModule } from './modules/staff/staff.module';
 import { OrdersModule } from './modules/orders/orders.module';
 import { PaymentsModule } from './modules/payments/payments.module';
-import { CustomersModule } from './modules/customers/customers.module';
 import { LoyaltyModule } from './modules/loyalty/loyalty.module';
 import { OffersModule } from './modules/offers/offers.module';
 import { UpsellModule } from './modules/upsell/upsell.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
-import { AccessKeysModule } from './modules/access-keys/access-keys.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
-import { FeedbackModule } from './modules/feedback/feedback.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AdminModule } from './modules/admin/admin.module';
 
@@ -43,6 +42,8 @@ import { AdminModule } from './modules/admin/admin.module';
             ? { target: 'pino-pretty', options: { singleLine: true } }
             : undefined,
         autoLogging: true,
+        // Anyone with one of these could act as that person.
+        redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
       },
     }),
     DatabaseModule,
@@ -53,17 +54,16 @@ import { AdminModule } from './modules/admin/admin.module';
     TablesModule,
     QrCodesModule,
     MenuModule,
+    MediaModule,
+    StaffModule,
     OrdersModule,
     PaymentsModule,
-    CustomersModule,
     LoyaltyModule,
     OffersModule,
     UpsellModule,
     AnalyticsModule,
     SubscriptionsModule,
-    AccessKeysModule,
     NotificationsModule,
-    FeedbackModule,
     AuditModule,
     AdminModule,
   ],

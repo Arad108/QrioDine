@@ -5,6 +5,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
   Max,
   Min,
   validateSync,
@@ -51,6 +52,10 @@ export class EnvironmentVariables {
   @IsOptional()
   @IsString()
   ADMIN_APP_URL?: string;
+
+  @IsOptional()
+  @Matches(/^[0-9a-f]{64}$/i, { message: 'ENCRYPTION_KEY must be 64 hexadecimal characters' })
+  ENCRYPTION_KEY?: string;
 }
 
 export function validateEnvironment(
@@ -71,5 +76,18 @@ export function validateEnvironment(
     throw new Error(`Environment validation failed: ${messages}`);
   }
 
+  if (validated.NODE_ENV === 'production') assertReadyForGuests(validated);
   return validated;
+}
+
+/** A live server with a guessable secret or localhost in its QR codes must not start. */
+function assertReadyForGuests(env: EnvironmentVariables): void {
+  const problems: string[] = [];
+  if (env.JWT_SECRET.length < 32 || env.JWT_SECRET.startsWith('replace-with')) {
+    problems.push('JWT_SECRET must be a random value of at least 32 characters');
+  }
+  for (const name of ['CUSTOMER_APP_URL', 'RESTAURANT_APP_URL', 'ADMIN_APP_URL'] as const) {
+    if (!env[name]?.startsWith('https://')) problems.push(`${name} must be the app's https address`);
+  }
+  if (problems.length > 0) throw new Error(`Not ready for production: ${problems.join('; ')}`);
 }

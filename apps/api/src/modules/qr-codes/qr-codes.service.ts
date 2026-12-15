@@ -75,6 +75,8 @@ export class QrCodesService {
 
     return {
       restaurantId: restaurant.id,
+      tableId: table.id,
+      qrCodeId: qr.id,
       currency: restaurant.currency,
       context: {
         restaurant: {
@@ -85,6 +87,13 @@ export class QrCodesService {
           primaryColor: restaurant.settings?.primaryColor ?? null,
         },
         table: { name: table.name },
+        ordering: {
+          enabled: restaurant.settings?.allowGuestOrdering ?? false,
+          requirePhone: restaurant.settings?.requirePhoneForOrder ?? false,
+          loyalty: Boolean(
+            restaurant.loyaltyConfig?.isEnabled && restaurant.subscriptions[0]?.plan.loyaltyEnabled,
+          ),
+        },
       },
     };
   }
@@ -148,6 +157,8 @@ export class QrCodesService {
     return {
       tableId: table.id,
       tableName: table.name,
+      capacity: table.capacity,
+      isActive: table.isActive,
       qr: qr ? { token: qr.token, url: this.buildUrl(qr.token), generatedAt: qr.generatedAt } : null,
     };
   }

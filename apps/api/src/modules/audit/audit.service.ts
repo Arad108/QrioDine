@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { AuditRepository } from './audit.repository';
+import { AuditLogInput, AuditRepository } from './audit.repository';
 
 export interface AuthAuditContext {
   userId?: string;
@@ -17,6 +17,11 @@ export interface AuthAuditContext {
 @Injectable()
 export class AuditService {
   constructor(private readonly auditRepository: AuditRepository) {}
+
+  /** Records a change made from a dashboard. */
+  async record(input: AuditLogInput): Promise<void> {
+    await this.auditRepository.createLog(input);
+  }
 
   async logLoginSuccess(context: AuthAuditContext): Promise<void> {
     await this.auditRepository.createLog({

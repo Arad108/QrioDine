@@ -1,17 +1,11 @@
 import 'reflect-metadata';
-import { NestFactory } from '@nestjs/core';
-import {
-  FastifyAdapter,
-  NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { ValidationPipe } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { Logger } from 'nestjs-pino';
 import helmet from '@fastify/helmet';
-import fastifyCookie from '@fastify/cookie';
+import { ConfigService } from '@nestjs/config';
+import { NestFactory } from '@nestjs/core';
+import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
+import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
-import { GlobalExceptionFilter } from './common/filters/global-exception.filter';
-import { TransformInterceptor } from './common/interceptors/transform.interceptor';
+import { configureApp } from './app.setup';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -19,44 +13,26 @@ async function bootstrap(): Promise<void> {
     new FastifyAdapter({ logger: false }),
     { bufferLogs: true },
   );
-
-  app.useLogger(app.get(Logger));
+  const logger = app.get(Logger);
+  app.useLogger(logger);
+  app.enableShutdownHooks();
 
   await app.register(helmet as never);
-  await app.register(fastifyCookie);
+  await configureApp(app);
 
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-      transformOptions: { enableImplicitConversion: true },
-    }),
-  );
-
-  app.useGlobalFilters(new GlobalExceptionFilter());
-  app.useGlobalInterceptors(new TransformInterceptor());
-
-  app.setGlobalPrefix('api/v1', {
-    exclude: ['health'],
-  });
-
+  const config = app.get(ConfigService);
   app.enableCors({
     origin: [
-      process.env.CUSTOMER_APP_URL ?? 'http://localhost:3100',
-      process.env.RESTAURANT_APP_URL ?? 'http://localhost:3101',
-      process.env.ADMIN_APP_URL ?? 'http://localhost:3102',
+      config.getOrThrow<string>('app.customerAppUrl'),
+      config.getOrThrow<string>('app.restaurantAppUrl'),
+      config.getOrThrow<string>('app.adminAppUrl'),
     ],
     credentials: true,
   });
 
-  const configService = app.get(ConfigService);
-  const port = configService.get<number>('app.port', 3103);
-
+  const port = config.getOrThrow<number>('app.port');
   await app.listen(port, '0.0.0.0');
-
-  const logger = app.get(Logger);
-  logger.log(`DineLy API listening on port ${port}`);
+  logger.log(`QrioDine API listening on port ${port}`);
 }
 
 void bootstrap();

@@ -11,8 +11,15 @@ const RESOLVE_INCLUDE = {
   table: true,
   restaurant: {
     include: {
-      settings: { select: { primaryColor: true } },
-      subscriptions: { orderBy: { createdAt: 'desc' }, take: 1, select: { status: true } },
+      settings: {
+        select: { primaryColor: true, allowGuestOrdering: true, requirePhoneForOrder: true },
+      },
+      subscriptions: {
+        orderBy: { createdAt: 'desc' },
+        take: 1,
+        select: { status: true, plan: { select: { loyaltyEnabled: true } } },
+      },
+      loyaltyConfig: { select: { isEnabled: true } },
     },
   },
 } satisfies Prisma.QrCodeInclude;

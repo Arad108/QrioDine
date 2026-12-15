@@ -237,6 +237,8 @@ model Restaurant {
   upsellRules      UpsellRule[]
   feedback         Feedback[]
   auditLogs        AuditLog[]
+  orderCounters    OrderCounter[]
+  mediaAssets      MediaAsset[]
 
   @@index([isActive], map: "idx_restaurants_is_active")
   @@index([deletedAt], map: "idx_restaurants_deleted_at")
@@ -350,6 +352,8 @@ model AccessKey {
   keyDisplay   String          @map("key_display") @db.VarChar(50)
   type         AccessKeyType
   status       AccessKeyStatus
+  /// Days of service the key grants when redeemed.
+  durationDays Int             @default(30) @map("duration_days")
   expiresAt    DateTime?       @map("expires_at") @db.Timestamptz(6)
   usedAt       DateTime?       @map("used_at") @db.Timestamptz(6)
   createdById  String          @map("created_by") @db.Uuid
@@ -553,7 +557,7 @@ model Order {
   tableId                 String      @map("table_id") @db.Uuid
   qrCodeId                String      @map("qr_code_id") @db.Uuid
   customerId              String?     @map("customer_id") @db.Uuid
-  orderNumber             String      @unique @map("order_number") @db.VarChar(20)
+  orderNumber             String      @map("order_number") @db.VarChar(20)
   status                  OrderStatus @default(NEW)
   subtotalAmount          Decimal     @map("subtotal_amount") @db.Decimal(10, 2)
   discountAmount          Decimal     @default(0) @map("discount_amount") @db.Decimal(10, 2)
@@ -588,6 +592,7 @@ model Order {
   offerUsages         OfferUsage[]
   feedback            Feedback?
 
+  @@unique([restaurantId, orderNumber])
   @@index([restaurantId], map: "idx_orders_restaurant_id")
   @@index([status], map: "idx_orders_status")
   @@index([tableId], map: "idx_orders_table_id")
@@ -596,6 +601,33 @@ model Order {
   @@index([restaurantId, status], map: "idx_orders_status_restaurant")
   @@index([restaurantId, createdAt(sort: Desc)], map: "idx_orders_created_at_restaurant")
   @@map("orders")
+}
+
+/// Last order number issued per restaurant per local day. Incremented atomically.
+model OrderCounter {
+  restaurantId String @map("restaurant_id") @db.Uuid
+  /// Local date in the restaurant's timezone, YYYYMMDD.
+  day          String @db.Char(8)
+  lastNumber   Int    @map("last_number")
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@id([restaurantId, day])
+  @@map("order_counters")
+}
+
+/// Photos uploaded from the dashboard, served by GET /public/media/:id.
+model MediaAsset {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId String   @map("restaurant_id") @db.Uuid
+  contentType  String   @map("content_type") @db.VarChar(50)
+  data         Bytes
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+
+  @@index([restaurantId], map: "idx_media_assets_restaurant_id")
+  @@map("media_assets")
 }
 
 model OrderItem {

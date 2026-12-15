@@ -14,6 +14,7 @@ import {
   extractUserAgent,
   isSuperAdmin,
 } from '../types/authenticated-request.types';
+import { isValidTenantId } from '../../database/tenant.context';
 import { AuditService } from '../../modules/audit/audit.service';
 
 const TENANT_MISMATCH_MESSAGE = 'Tenant mismatch';
@@ -37,13 +38,17 @@ export class TenantGuard implements CanActivate {
     const clientRestaurantId = extractClientRestaurantId(request);
 
     if (isSuperAdmin(user.role)) {
+      // A platform admin may work inside one restaurant's dashboard by naming it.
+      const header = request.headers?.['x-restaurant-id'];
+      const actingFor = typeof header === 'string' && isValidTenantId(header) ? header : undefined;
       request.isSuperAdminBypass = true;
-      request.tenantId = routeRestaurantId ?? null;
+      request.tenantId = routeRestaurantId ?? actingFor ?? null;
 
-      if (routeRestaurantId) {
+      const auditedId = routeRestaurantId ?? (request.method === 'GET' ? undefined : actingFor);
+      if (auditedId) {
         await this.auditService.logSuperAdminRestaurantAccess({
           userId: user.sub,
-          restaurantId: routeRestaurantId,
+          restaurantId: auditedId,
           ipAddress: extractClientIp(request),
           userAgent: extractUserAgent(request),
           action: `${request.method ?? 'UNKNOWN'} ${request.url ?? ''}`.trim(),
